@@ -1,0 +1,194 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'config.dart';
+import 'models.dart';
+
+DateTime today() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
+}
+
+/// Rende lo stato disponibile a tutte le schermate: `AppScope.of(context)`.
+class AppScope extends InheritedNotifier<AppState> {
+  const AppScope({super.key, required AppState state, required super.child})
+      : super(notifier: state);
+
+  static AppState of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
+    assert(scope != null, 'AppScope mancante');
+    return scope!.notifier!;
+  }
+}
+
+/// Stato dell'app: dati scaricati, temi e preferenze personali.
+class AppState extends ChangeNotifier {
+  AppState(this._prefs);
+
+  final SharedPreferences _prefs;
+
+  List<EventTheme> themes = const [];
+  String baseThemeId = 'classico616';
+  List<Work> works = const [];
+  List<UpcomingItem> _upcoming = const [];
+  Map<String, Work> _byId = const {};
+  bool loading = true;
+  String? error;
+
+  // ---------- Preferenze ----------
+
+  ThemeMode get themeMode {
+    switch (_prefs.getString('theme_mode')) {
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+        return ThemeMode.dark;
+      default:
+        return ThemeMode.system;
+    }
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    await _prefs.setString('theme_mode', mode.name);
+    notifyListeners();
+  }
+
+  bool get autoEvent => _prefs.getBool('auto_event') ?? true;
+
+  Future<void> setAutoEvent(bool value) async {
+    await _prefs.setBool('auto_event', value);
+    if (value) await _prefs.remove('manual_theme');
+    notifyListeners();
+  }
+
+  String? get manualThemeId => _prefs.getString('manual_theme');
+
+  Future<void> useTheme(String id) async {
+    await _prefs.setString('manual_theme', id);
+    await _prefs.setBool('auto_event', false);
+    notifyListeners();
+  }
+
+  Set<String> get seen => (_prefs.getStringList('seen') ?? const <String>[]).toSet();
+
+  bool isSeen(String workId) => seen.contains(workId);
+
+  Future<void> toggleSeen(String workId) async {
+    final current = seen;
+    if (!current.remove(workId)) current.add(workId);
+    await _prefs.setStringList('seen', current.toList());
+    notifyListeners();
+  }
+
+  /// Vero se l'opera e' uscita da poco e non e' ancora segnata come vista.
+  bool isSpoilerProtected(Work work) {
+    final date = work.date;
+    if (date == null || isSeen(work.id)) return false;
+    final now = today();
+    return !date.isAfter(now) && now.difference(date).inDays < spoilerWindowDays;
+  }
+
+  // ---------- Temi ----------
+
+  EventTheme? get _base {
+    for (final t in themes) {
+      if (t.id == baseThemeId) return t;
+    }
+    return themes.isEmpty ? null : themes.first;
+  }
+
+  EventTheme? get activeEvent {
+    final day = today();
+    for (final t in themes) {
+      if (t.isActiveOn(day)) return t;
+    }
+    return null;
+  }
+
+  EventTheme? get currentTheme {
+    final manual = manualThemeId;
+    if (!autoEvent && manual != null) {
+      for (final t in themes) {
+        if (t.id == manual) return t;
+      }
+    }
+    if (autoEvent) return activeEvent ?? _base;
+    return _base;
+  }
+
+  void _applyThemes(String raw) {
+    final json = jsonDecode(raw) as Map<String, dynamic>;
+    baseThemeId = (json['base'] as String?) ?? 'classico616';
+    themes = [
+      for (final t in (json['themes'] as List<dynamic>? ?? const []))
+        EventTheme.fromJson(t as Map<String, dynamic>),
+    ];
+  }
+
+  // ---------- Dati ----------
+
+  List<UpcomingItem> get upcoming {
+    final day = today();
+    return _upcoming.where((u) => !u.date.isBefore(day)).toList();
+  }
+
+  Work? workById(String id) => _byId[id];
+
+  Future<void> load() async {
+    _applyThemes(await rootBundle.loadString('assets/themes.json'));
+    notifyListeners();
+    await refresh();
+  }
+
+  Future<void> refresh() async {
+    loading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final remoteThemes = await _fetch('themes.json');
+      if (remoteThemes != null) _applyThemes(remoteThemes);
+
+      final worksRaw = await _fetch('screen/works.json');
+      if (worksRaw == null) {
+        error = 'Dati non ancora disponibili. Avvia il workflow "Aggiorna dati" su GitHub e riprova.';
+      } else {
+        final list = (jsonDecode(worksRaw) as Map<String, dynamic>)['works'] as List<dynamic>;
+        works = [for (final w in list) Work.fromJson(w as Map<String, dynamic>)];
+        _byId = {for (final w in works) w.id: w};
+      }
+
+      final upcomingRaw = await _fetch('screen/upcoming.json');
+      if (upcomingRaw != null) {
+        final list = (jsonDecode(upcomingRaw) as Map<String, dynamic>)['items'] as List<dynamic>;
+        _upcoming = [for (final u in list) UpcomingItem.fromJson(u as Map<String, dynamic>)];
+      }
+    } catch (e) {
+      error = 'Errore nel leggere i dati: $e';
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Scarica un file; se la rete non c'e' usa l'ultima copia salvata.
+  Future<String?> _fetch(String path) async {
+    final key = 'cache:$path';
+    try {
+      final res = await http
+          .get(Uri.parse('$dataBaseUrl/$path'))
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode == 200) {
+        final body = utf8.decode(res.bodyBytes);
+        await _prefs.setString(key, body);
+        return body;
+      }
+    } catch (_) {
+      // Rete assente o lenta: si usa la cache.
+    }
+    return _prefs.getString(key);
+  }
+}

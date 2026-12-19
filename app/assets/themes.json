@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "base": "classico616",
+  "themes": [
+    {
+      "id": "classico616",
+      "name": "Classico 616",
+      "description": "Rosso, giallo e nero da edicola",
+      "caption": "INTANTO, SULLA TERRA-616…",
+      "dark": {"background": "#111114", "surface": "#1C1C22", "primary": "#E23B3B", "on_primary": "#FFFFFF", "accent": "#F2D24B", "text": "#F3F1EC", "muted": "#A7A6AD", "border": "#2E2E36"},
+      "light": {"background": "#F7F2E6", "surface": "#FFFFFF", "primary": "#C8102E", "on_primary": "#FFFFFF", "accent": "#FFD23F", "text": "#15151A", "muted": "#4A4A52", "border": "#15151A"}
+    },
+    {
+      "id": "doomsday",
+      "name": "Doomsday",
+      "description": "Verde Latveria, ferro e oro",
+      "start": "2026-12-18",
+      "days": 30,
+      "caption": "NEL FRATTEMPO, IN LATVERIA…",
+      "countdown": {"label": "VERSO SECRET WARS", "date": "2027-12-17"},
+      "dark": {"background": "#0D110F", "surface": "#161C19", "primary": "#4FBF7A", "on_primary": "#07140C", "accent": "#D4AF37", "text": "#EEF1EC", "muted": "#9FA9A2", "border": "#2B3530"},
+      "light": {"background": "#EFE8D8", "surface": "#FFFFFF", "primary": "#1F5C38", "on_primary": "#FFFFFF", "accent": "#F2D677", "text": "#15201A", "muted": "#4C554F", "border": "#15201A"}
+    },
+    {
+      "id": "brand_new_day",
+      "name": "Brand New Day",
+      "description": "Rosso e blu di quartiere",
+      "start": "2026-07-31",
+      "days": 30,
+      "caption": "INTANTO, A QUEENS…",
+      "dark": {"background": "#0F1218", "surface": "#181D27", "primary": "#E5343F", "on_primary": "#FFFFFF", "accent": "#5B8CFF", "text": "#EEF1F6", "muted": "#A0A8B8", "border": "#2A3140"},
+      "light": {"background": "#EEF1F6", "surface": "#FFFFFF", "primary": "#B3121B", "on_primary": "#FFFFFF", "accent": "#1F3FA8", "text": "#101418", "muted": "#4A5260", "border": "#101418"}
+    }
+  ]
+}
