@@ -32,16 +32,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from import_screen import Tmdb, write_json  # noqa: E402
 from wikitext import parse_character  # noqa: E402
+from common import (  # noqa: E402
+    CACHE, IMAGE_PREFIX, JsonCache, Translator, digest, load_manual, norm, page_url, refresh, shard, slugify,
+)
 
-ROOT = Path(__file__).resolve().parent.parent
-CACHE = ROOT / "cache"
-USER_AGENT = "ExcelsiorImporter/0.3 (app personale non commerciale; github.com/tiasimo/Excelsior)"
-FANDOM_API = "https://marvel.fandom.com/api.php"
-FANDOM_PAGE = "https://marvel.fandom.com/wiki/"
-IMAGE_PREFIX = "https://static.wikia.nocookie.net/marveldatabase/images/"
 TEMPLATES = ["Marvel Database:Character Template", "Template:Marvel Database:Character Template"]
-GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-GEMINI_MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-2.5-flash-lite", "gemini-flash-lite-latest"] if m]
 
 # Realta' importate: codice della wiki -> (chiave, etichetta)
 KNOWN_REALITIES = {
@@ -51,6 +46,7 @@ KNOWN_REALITIES = {
 }
 REALITY_ORDER = ["616", "mcu", "1610"]
 TITLE_RE = re.compile(r"^(.*) \((Earth-[^)]+)\)$")
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def realities() -> dict[str, tuple[str, str]]:
@@ -60,219 +56,6 @@ def realities() -> dict[str, tuple[str, str]]:
         if code not in result:
             result[code] = (code.replace("Earth-", "").lower(), code.replace("Earth-", "Terra-"))
     return result
-
-
-# ---------------------------------------------------------------- rete
-
-
-def http_json(url: str, headers: dict | None = None, body: dict | None = None, retries: int = 4) -> dict:
-    data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT, "Accept": "application/json", **(headers or {})})
-    if data is not None:
-        req.add_header("Content-Type", "application/json")
-    last: Exception | None = None
-    for attempt in range(retries):
-        try:
-            with urllib.request.urlopen(req, timeout=90) as resp:
-                return json.load(resp)
-        except urllib.error.HTTPError as err:
-            last = err
-            if err.code in (500, 502, 503, 504) or (err.code == 429 and "generativelanguage" not in url):
-                time.sleep(5 * (attempt + 1))
-                continue
-            raise
-        except (urllib.error.URLError, TimeoutError) as err:
-            last = err
-            time.sleep(5 * (attempt + 1))
-    raise RuntimeError(f"Richiesta fallita: {url.split('?')[0]} ({last})")
-
-
-def fandom(params: dict) -> dict:
-    base = {"format": "json", "formatversion": "2"}
-    data = http_json(f"{FANDOM_API}?{urllib.parse.urlencode({**base, **params})}")
-    time.sleep(0.7)
-    return data
-
-
-class JsonCache:
-    def __init__(self, name: str) -> None:
-        self.path = CACHE / f"{name}.json"
-        self.data: dict = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
-
-    def save(self) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        tmp.replace(self.path)
-
-
-# ---------------------------------------------------------------- elenco pagine
-
-
-def list_pages(wanted: dict[str, tuple[str, str]]) -> dict[str, dict]:
-    """Titolo -> {revid, length} per tutte le pagine personaggio delle realta' scelte."""
-    for template in TEMPLATES:
-        pages: dict[str, dict] = {}
-        params = {
-            "action": "query",
-            "generator": "embeddedin",
-            "geititle": template,
-            "geinamespace": "0",
-            "geilimit": "500",
-            "prop": "info",
-        }
-        cont: dict = {}
-        calls = 0
-        while True:
-            data = fandom({**params, **cont})
-            calls += 1
-            for pg in data.get("query", {}).get("pages", []):
-                m = TITLE_RE.match(pg.get("title", ""))
-                if m and m.group(2) in wanted:
-                    pages[pg["title"]] = {"revid": pg.get("lastrevid"), "length": pg.get("length", 0)}
-            if "continue" not in data:
-                break
-            cont = data["continue"]
-            if calls % 20 == 0:
-                print(f"  …{calls * 500} pagine lette, {len(pages)} nelle realta' scelte")
-        if len(pages) > int(os.environ.get('MIN_PAGES', '100')):
-            print(f"Modello «{template}»: {len(pages)} pagine personaggio")
-            return pages
-        print(f"Modello «{template}»: troppo poche pagine ({len(pages)}), provo il successivo")
-    sys.exit("Non riesco a elencare i personaggi del Marvel Database.")
-
-
-def fetch_pages(titles: list[str], cache: JsonCache, info: dict[str, dict]) -> int:
-    """Scarica e analizza le pagine indicate, 50 alla volta."""
-    done = 0
-    for start in range(0, len(titles), 50):
-        chunk = titles[start : start + 50]
-        try:
-            data = fandom({
-                "action": "query",
-                "prop": "revisions|pageimages",
-                "rvprop": "content|ids",
-                "rvslots": "main",
-                "piprop": "thumbnail",
-                "pithumbsize": "400",
-                "pilimit": "50",
-                "titles": "|".join(chunk),
-            })
-        except Exception as err:  # noqa: BLE001
-            print(f"  blocco saltato ({err}); riprovo alla prossima esecuzione")
-            continue
-        for pg in data.get("query", {}).get("pages", []):
-            title = pg.get("title")
-            revs = pg.get("revisions") or []
-            if not title or not revs:
-                continue
-            content = revs[0].get("slots", {}).get("main", {}).get("content", "")
-            parsed = parse_character(content)
-            thumb = (pg.get("thumbnail") or {}).get("source", "")
-            image = ""
-            if thumb.startswith(IMAGE_PREFIX):
-                image = thumb[len(IMAGE_PREFIX):].split("/revision/")[0]
-            cache.data[title] = {
-                "revid": revs[0].get("revid"),
-                "length": info.get(title, {}).get("length", len(content)),
-                "data": parsed,
-                "image": image,
-            }
-            done += 1
-        if (start // 50) % 40 == 39:
-            cache.save()
-            print(f"  …scaricate {start + len(chunk)} di {len(titles)}")
-    cache.save()
-    return done
-
-
-# ---------------------------------------------------------------- traduzione
-
-
-class Translator:
-    def __init__(self, key: str, cache: JsonCache, budget: int) -> None:
-        self.key = key
-        self.cache = cache
-        self.budget = budget
-        self.models = list(GEMINI_MODELS)
-        self.done = 0
-
-    @staticmethod
-    def digest(bio: str, powers: str) -> str:
-        return hashlib.sha1(f"{bio}\n{powers}".encode()).hexdigest()
-
-    def translate(self, name: str, bio: str, powers: str) -> dict | None:
-        if not bio and not powers:
-            return None
-        hit = self.cache.data.get(self.digest(bio, powers))
-        if hit is not None:
-            return hit
-        if not self.key or self.budget <= 0 or not self.models:
-            return None
-        prompt = (
-            "Sei il redattore di un'enciclopedia italiana dei fumetti Marvel. "
-            f"Personaggio: {name}.\n"
-            "Riscrivi in italiano naturale, senza inventare nulla:\n"
-            "1) 'bio': un riassunto della biografia in massimo 130 parole;\n"
-            "2) 'poteri': un elenco di massimo 6 poteri o abilità, ognuno di poche parole.\n"
-            "Lascia i nomi propri e i nomi in codice come nell'originale. "
-            'Rispondi solo con JSON: {"bio": "...", "poteri": ["..."]}.\n\n'
-            f"BIOGRAFIA:\n{bio}\n\nPOTERI:\n{powers}"
-        )
-        body = {
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3},
-        }
-        while self.models:
-            model = self.models[0]
-            try:
-                data = http_json(GEMINI_API.format(model=model), headers={"x-goog-api-key": self.key}, body=body, retries=2)
-                parsed = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
-                result = {
-                    "bio": str(parsed.get("bio", "")).strip(),
-                    "powers": [str(x).strip() for x in parsed.get("poteri", []) if str(x).strip()][:6],
-                }
-                self.cache.data[self.digest(bio, powers)] = result
-                self.budget -= 1
-                self.done += 1
-                if self.done % 25 == 0:
-                    self.cache.save()
-                time.sleep(4.2)  # piano gratuito: poche richieste al minuto
-                return result
-            except urllib.error.HTTPError as err:
-                if err.code == 404:
-                    print(f"Gemini: modello {model} non disponibile, provo il successivo")
-                    self.models.pop(0)
-                    continue
-                if err.code == 429:
-                    print("Gemini: quota finita per oggi, riprendo alla prossima esecuzione")
-                    self.budget = 0
-                    return None
-                print(f"Gemini: errore {err.code} per {name}")
-                return None
-            except Exception as err:  # noqa: BLE001
-                print(f"Gemini: risposta non valida per {name} ({err})")
-                return None
-        return None
-
-
-# ---------------------------------------------------------------- identita'
-
-
-def slugify(text: str) -> str:
-    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-    text = re.sub(r"[^a-zA-Z0-9]+", "-", text).strip("-").lower()
-    return text or "senza-nome"
-
-
-def norm(text: str) -> str:
-    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
-    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9' ]+", " ", text)).strip()
-
-
-def shard(char_id: str) -> str:
-    first = char_id[:1]
-    return first if first.isalnum() else "_"
 
 
 def build_identities(pages: dict[str, dict], cache: JsonCache, seeds: list[dict], wanted: dict) -> dict[str, dict]:
@@ -308,11 +91,12 @@ def build_identities(pages: dict[str, dict], cache: JsonCache, seeds: list[dict]
         ident = identities.setdefault(cid, {"id": cid, "base": base, "seed": seed, "versions": {}, "score": 0})
         if seed and not ident["seed"]:
             ident["seed"] = seed
+        ident.setdefault("titles", []).append(title)
         if key in ident["versions"]:
             continue
         version = dict(entry["data"])
         version["reality"] = label
-        version["page"] = FANDOM_PAGE + urllib.parse.quote(title.replace(" ", "_"))
+        version["page"] = page_url(title)
         version["image"] = entry.get("image", "")
         ident["versions"][key] = version
         ident["score"] = max(ident["score"], entry.get("length", 0))
@@ -425,20 +209,17 @@ def main() -> None:
     works_path = out / "screen" / "works.json"
     works = json.loads(works_path.read_text(encoding="utf-8"))["works"] if works_path.exists() else []
 
-    page_cache = JsonCache("pages")
     tr_cache = JsonCache("translations")
+    print(f"Traduzioni manuali caricate: {load_manual(tr_cache)}")
 
     # 1-2. elenco e scaricamento incrementale
-    pages = list_pages(wanted)
-    stale = [t for t, info in pages.items() if page_cache.data.get(t, {}).get("revid") != info["revid"]]
-    stale.sort(key=lambda t: -pages[t].get("length", 0))
-    print(f"Da aggiornare: {len(stale)} pagine (massimo {max_fetch} per esecuzione)")
-    fetched = fetch_pages(stale[:max_fetch], page_cache, pages)
-    print(f"Scaricate: {fetched}")
-    for title in list(page_cache.data):
-        if title not in pages:
-            del page_cache.data[title]  # pagina cancellata o spostata sulla wiki
-    page_cache.save()
+    pages, page_cache = refresh(
+        "personaggi",
+        TEMPLATES,
+        lambda t: bool(TITLE_RE.match(t)) and TITLE_RE.match(t).group(2) in wanted,
+        lambda title, text: parse_character(text),
+        max_fetch,
+    )
 
     # 3. identita'
     identities = build_identities(pages, page_cache, seeds, wanted)
@@ -447,13 +228,25 @@ def main() -> None:
 
     # 4. traduzioni, dai piu' importanti
     translator = Translator(os.environ.get("GEMINI_API_KEY", "").strip(), tr_cache, budget)
+    needs = []
     for ident in ranked:
         for key in ident["order"]:
             v = ident["versions"][key]
-            it = translator.translate(ident["alias"] or ident["name"], v.get("bio_en", ""), v.get("powers_en", ""))
+            label = ident["alias"] or ident["name"]
+            it = translator.translate(label, v.get("bio_en", ""), v.get("powers_en", ""))
             v["bio_it"] = (it or {}).get("bio", "")
             v["powers_it"] = (it or {}).get("powers", [])
+            if not it and (v.get("bio_en") or v.get("powers_en")):
+                needs.append({
+                    "k": digest(v.get("bio_en", ""), v.get("powers_en", "")),
+                    "nome": f"{label} ({v['reality']})",
+                    "tipo": "personaggio",
+                    "testo": v.get("bio_en", ""),
+                    "poteri": v.get("powers_en", ""),
+                    "score": ident["score"] + (10**7 if ident["seed"] else 0),
+                })
     tr_cache.save()
+    write_json(CACHE / "needs-personaggi.json", needs)
     print(f"Traduzioni nuove: {translator.done}, totale in cache: {len(tr_cache.data)}")
 
     # 5. schermo
@@ -473,6 +266,7 @@ def main() -> None:
             "alias": ident["alias"],
             "image": ident["image"],
             "image_base": IMAGE_PREFIX,
+            "score": ident["score"],
             "versions": {k: ident["versions"][k] for k in ident["order"]},
             "screen": appearances,
         }
@@ -488,6 +282,7 @@ def main() -> None:
         "rows": rows,
     })
     write_json(out / "characters" / "screen.json", screen_by_work)
+    write_json(CACHE / "character-titles.json", {t: i["id"] for i in identities.values() for t in i.get("titles", [])})
     write_meta(out)
     print(f"Scritti {len(rows)} personaggi")
 

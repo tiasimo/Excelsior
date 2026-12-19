@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - 'importer/**'
+      - 'traduzioni/**'
       - 'app/assets/themes.json'
       - '.github/workflows/data.yml'
 
@@ -24,6 +25,8 @@ jobs:
   importa:
     runs-on: ubuntu-latest
     timeout-minutes: 340
+    env:
+      MAX_FETCH: '25000'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,7 +36,7 @@ jobs:
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
         run: python importer/import_screen.py --out site
-      - name: Recupera la cache di pagine e traduzioni
+      - name: Recupera la cache (pagine scaricate e traduzioni)
         uses: actions/cache@v4
         with:
           path: cache
@@ -46,6 +49,10 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TRANSLATE_BUDGET: '300'
         run: python importer/import_characters.py --out site
+      - name: Importa team, luoghi, oggetti, specie, eventi, realtà, autori e albi
+        run: python importer/import_wiki.py --out site
+      - name: Prepara i lotti da tradurre
+        run: python importer/export_translations.py --out site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

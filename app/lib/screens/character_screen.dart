@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'comics_screen.dart';
 import 'work_screen.dart';
 
 void openCharacter(BuildContext context, String id) {
@@ -148,6 +149,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
               onTap: () => openWork(context, a.workId),
             ),
         ],
+        _ComicsSection(characterId: c.id),
         const SizedBox(height: 24),
         Text(
           [
@@ -253,4 +255,56 @@ class _CharacterScreenState extends State<CharacterScreen> {
 
 extension on CharacterDetail {
   String get displayNameUpper => (alias.isNotEmpty ? alias : name).toUpperCase();
+}
+
+class _ComicsSection extends StatefulWidget {
+  const _ComicsSection({required this.characterId});
+
+  final String characterId;
+
+  @override
+  State<_ComicsSection> createState() => _ComicsSectionState();
+}
+
+class _ComicsSectionState extends State<_ComicsSection> {
+  Future<List<ComicAppearance>>? _future;
+  bool _all = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _future ??= AppScope.of(context).comicsOf(widget.characterId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Ink616.of(context).palette;
+    return FutureBuilder<List<ComicAppearance>>(
+      future: _future,
+      builder: (context, snap) {
+        final items = snap.data ?? const <ComicAppearance>[];
+        if (items.isEmpty) return const SizedBox.shrink();
+        final shown = _all ? items : items.take(15).toList();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 24),
+            Text('NEGLI ALBI · ${items.length}', style: headline(18, p.text)),
+            const SizedBox(height: 4),
+            for (final a in shown)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(a.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: a.date.isEmpty ? null : Text(a.date, style: TextStyle(color: p.muted, fontSize: 12)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => openIssue(context, a.issueId),
+              ),
+            if (!_all && items.length > shown.length)
+              TextButton(onPressed: () => setState(() => _all = true), child: Text('Mostra tutti (${items.length})')),
+          ],
+        );
+      },
+    );
+  }
 }

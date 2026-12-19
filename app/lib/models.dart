@@ -400,3 +400,219 @@ class CharacterDetail {
     );
   }
 }
+
+class SectionInfo {
+  const SectionInfo({required this.key, required this.folder, required this.label, required this.count});
+
+  final String key;
+  final String folder;
+  final String label;
+  final int count;
+
+  factory SectionInfo.fromJson(Map<String, dynamic> json) => SectionInfo(
+        key: (json['key'] as String?) ?? '',
+        folder: (json['folder'] as String?) ?? '',
+        label: (json['label'] as String?) ?? '',
+        count: (json['count'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class EntrySummary {
+  const EntrySummary({required this.id, required this.title, required this.reality, required this.score, this.image});
+
+  final String id;
+  final String title;
+  final String reality;
+  final int score;
+  final String? image;
+
+  /// Riga dell'indice: [id, title, reality, image, score].
+  factory EntrySummary.fromRow(List<dynamic> row, String imageBase) => EntrySummary(
+        id: row[0] as String,
+        title: (row[1] as String?) ?? '',
+        reality: (row[2] as String?) ?? '',
+        image: fandomImage(imageBase, (row[3] as String?) ?? '', width: 200),
+        score: (row[4] as num?)?.toInt() ?? 0,
+      );
+}
+
+class EntryDetail {
+  const EntryDetail({
+    required this.id,
+    required this.section,
+    required this.title,
+    required this.reality,
+    required this.facts,
+    required this.textEn,
+    required this.textIt,
+    required this.powersEn,
+    required this.powersIt,
+    required this.page,
+    this.image,
+  });
+
+  final String id;
+  final String section;
+  final String title;
+  final String reality;
+  final List<(String, String)> facts;
+  final String textEn;
+  final String textIt;
+  final String powersEn;
+  final List<String> powersIt;
+  final String page;
+  final String? image;
+
+  factory EntryDetail.fromJson(Map<String, dynamic> json) => EntryDetail(
+        id: json['id'] as String,
+        section: (json['section'] as String?) ?? '',
+        title: (json['title'] as String?) ?? '',
+        reality: (json['reality'] as String?) ?? '',
+        facts: [
+          for (final f in (json['facts'] as List<dynamic>? ?? const []))
+            if (f is List && f.length >= 2) ('${f[0]}', '${f[1]}'),
+        ],
+        textEn: (json['text_en'] as String?) ?? '',
+        textIt: (json['text_it'] as String?) ?? '',
+        powersEn: (json['powers_en'] as String?) ?? '',
+        powersIt: _strings(json['powers_it']),
+        page: (json['page'] as String?) ?? '',
+        image: fandomImage((json['image_base'] as String?) ?? '', (json['image'] as String?) ?? ''),
+      );
+}
+
+class SeriesSummary {
+  const SeriesSummary({
+    required this.id,
+    required this.title,
+    required this.volume,
+    required this.from,
+    required this.to,
+    required this.count,
+    required this.score,
+    this.image,
+  });
+
+  final String id;
+  final String title;
+  final String volume;
+  final String from;
+  final String to;
+  final int count;
+  final int score;
+  final String? image;
+
+  String get label => '$title Vol. $volume';
+
+  String get years => from.isEmpty ? '' : (from == to || to.isEmpty ? from : '$from–$to');
+
+  /// Riga: [id, title, volume, from, to, count, image, score].
+  factory SeriesSummary.fromRow(List<dynamic> row, String imageBase) => SeriesSummary(
+        id: row[0] as String,
+        title: (row[1] as String?) ?? '',
+        volume: '${row[2] ?? ''}',
+        from: '${row[3] ?? ''}',
+        to: '${row[4] ?? ''}',
+        count: (row[5] as num?)?.toInt() ?? 0,
+        image: fandomImage(imageBase, (row[6] as String?) ?? '', width: 200),
+        score: (row[7] as num?)?.toInt() ?? 0,
+      );
+}
+
+class IssueRef {
+  const IssueRef({required this.id, required this.number, required this.date, this.image});
+
+  final String id;
+  final String number;
+  final String date;
+  final String? image;
+}
+
+class SeriesDetail {
+  const SeriesDetail({required this.id, required this.title, required this.volume, required this.issues});
+
+  final String id;
+  final String title;
+  final String volume;
+  final List<IssueRef> issues;
+
+  factory SeriesDetail.fromJson(Map<String, dynamic> json) {
+    final base = (json['image_base'] as String?) ?? '';
+    return SeriesDetail(
+      id: json['id'] as String,
+      title: (json['title'] as String?) ?? '',
+      volume: '${json['volume'] ?? ''}',
+      issues: [
+        for (final i in (json['issues'] as List<dynamic>? ?? const []))
+          if (i is List && i.length >= 4)
+            IssueRef(
+              id: i[0] as String,
+              number: '${i[1]}',
+              date: '${i[2] ?? ''}',
+              image: fandomImage(base, (i[3] as String?) ?? '', width: 200),
+            ),
+      ],
+    );
+  }
+}
+
+class IssueDetail {
+  const IssueDetail({
+    required this.id,
+    required this.seriesId,
+    required this.series,
+    required this.volume,
+    required this.number,
+    required this.date,
+    required this.story,
+    required this.synopsisEn,
+    required this.synopsisIt,
+    required this.credits,
+    required this.featured,
+    required this.page,
+    this.image,
+  });
+
+  final String id;
+  final String seriesId;
+  final String series;
+  final String volume;
+  final String number;
+  final String date;
+  final String story;
+  final String synopsisEn;
+  final String synopsisIt;
+  final List<(String, String)> credits;
+  final List<String> featured;
+  final String page;
+  final String? image;
+
+  String get label => '$series Vol. $volume #$number';
+
+  factory IssueDetail.fromJson(Map<String, dynamic> json) => IssueDetail(
+        id: json['id'] as String,
+        seriesId: (json['series_id'] as String?) ?? '',
+        series: (json['series'] as String?) ?? '',
+        volume: '${json['volume'] ?? ''}',
+        number: '${json['number'] ?? ''}',
+        date: (json['date'] as String?) ?? '',
+        story: (json['story'] as String?) ?? '',
+        synopsisEn: (json['synopsis_en'] as String?) ?? '',
+        synopsisIt: (json['synopsis_it'] as String?) ?? '',
+        credits: [
+          for (final c in (json['credits'] as List<dynamic>? ?? const []))
+            if (c is List && c.length >= 2) ('${c[0]}', '${c[1]}'),
+        ],
+        featured: _strings(json['featured']),
+        page: (json['page'] as String?) ?? '',
+        image: fandomImage((json['image_base'] as String?) ?? '', (json['image'] as String?) ?? '', width: 500),
+      );
+}
+
+class ComicAppearance {
+  const ComicAppearance({required this.issueId, required this.label, required this.date});
+
+  final String issueId;
+  final String label;
+  final String date;
+}

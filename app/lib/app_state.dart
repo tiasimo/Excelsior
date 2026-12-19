@@ -42,6 +42,9 @@ class AppState extends ChangeNotifier {
   Map<String, List<String>> _charsByWork = const {};
   final Map<String, CharacterDetail> _characterCache = {};
   Directory? _cacheDir;
+  List<SectionInfo> sections = const [];
+  final Map<String, List<EntrySummary>> _sectionIndex = {};
+  List<SeriesSummary>? _series;
   Map<String, Work> _byId = const {};
   bool loading = true;
   String? error;
@@ -150,12 +153,76 @@ class AppState extends ChangeNotifier {
           if (_charById[id] != null) _charById[id]!,
       ];
 
+  static String shardOf(String id) {
+    final first = id.isEmpty ? '_' : id[0];
+    return RegExp(r'[a-z0-9]').hasMatch(first) ? first : '_';
+  }
+
+  Future<Map<String, dynamic>?> _json(String path) async {
+    final raw = await _fetch(path);
+    if (raw == null) return null;
+    final decoded = jsonDecode(raw);
+    return decoded is Map<String, dynamic> ? decoded : null;
+  }
+
+  Future<List<EntrySummary>> sectionIndex(String folder) async {
+    final cached = _sectionIndex[folder];
+    if (cached != null) return cached;
+    final json = await _json('wiki/$folder/index.json');
+    if (json == null) return const [];
+    final base = (json['image_base'] as String?) ?? '';
+    final list = [
+      for (final row in (json['rows'] as List<dynamic>? ?? const [])) EntrySummary.fromRow(row as List<dynamic>, base),
+    ];
+    _sectionIndex[folder] = list;
+    return list;
+  }
+
+  Future<EntryDetail?> entry(String folder, String id) async {
+    final json = await _json('wiki/$folder/${shardOf(id)}/$id.json');
+    return json == null ? null : EntryDetail.fromJson(json);
+  }
+
+  Future<List<SeriesSummary>> seriesList() async {
+    final cached = _series;
+    if (cached != null) return cached;
+    final json = await _json('albi/serie.json');
+    if (json == null) return const [];
+    final base = (json['image_base'] as String?) ?? '';
+    final list = [
+      for (final row in (json['rows'] as List<dynamic>? ?? const [])) SeriesSummary.fromRow(row as List<dynamic>, base),
+    ];
+    _series = list;
+    return list;
+  }
+
+  Future<SeriesDetail?> series(String id) async {
+    final json = await _json('albi/serie/${shardOf(id)}/$id.json');
+    return json == null ? null : SeriesDetail.fromJson(json);
+  }
+
+  Future<IssueDetail?> issue(String id) async {
+    final json = await _json('albi/numeri/${shardOf(id)}/$id.json');
+    return json == null ? null : IssueDetail.fromJson(json);
+  }
+
+  Future<List<ComicAppearance>> comicsOf(String characterId) async {
+    final raw = await _fetch('characters/albi/${shardOf(characterId)}/$characterId.json');
+    if (raw == null) return const [];
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) return const [];
+    return [
+      for (final x in decoded)
+        if (x is List && x.length >= 3) ComicAppearance(issueId: '${x[0]}', label: '${x[1]}', date: '${x[2] ?? ''}'),
+    ];
+  }
+
+  CharacterSummary? characterById(String id) => _charById[id];
+
   Future<CharacterDetail?> character(String id) async {
     final cached = _characterCache[id];
     if (cached != null) return cached;
-    final first = id.isEmpty ? '_' : id[0];
-    final shard = RegExp(r'[a-z0-9]').hasMatch(first) ? first : '_';
-    final raw = await _fetch('characters/$shard/$id.json');
+    final raw = await _fetch('characters/${shardOf(id)}/$id.json');
     if (raw == null) return null;
     final detail = CharacterDetail.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     _characterCache[id] = detail;
@@ -202,6 +269,14 @@ class AppState extends ChangeNotifier {
         _charsByWork = {
           for (final e in json.entries) e.key: [for (final id in e.value as List<dynamic>) id as String],
         };
+      }
+
+      final sectionsRaw = await _fetch('wiki/sezioni.json');
+      if (sectionsRaw != null) {
+        final list = (jsonDecode(sectionsRaw) as Map<String, dynamic>)['sections'] as List<dynamic>? ?? const [];
+        sections = [for (final x in list) SectionInfo.fromJson(x as Map<String, dynamic>)];
+        _sectionIndex.clear();
+        _series = null;
       }
 
       final upcomingRaw = await _fetch('screen/upcoming.json');
