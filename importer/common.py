@@ -159,15 +159,37 @@ def digest(text: str, powers: str = "") -> str:
     return hashlib.sha1(f"{text}\n{powers}".encode()).hexdigest()
 
 
+def repair_quotes(raw: str) -> str:
+    """Sostituisce con « » le virgolette dentro i testi (errore frequente delle risposte di Gemini)."""
+    lines = []
+    for line in raw.split("\n"):
+        m = re.match(r'^(\s*"(?:bio|testo)":\s*")(.*)(",?\s*)$', line)
+        if m and '"' in m.group(2):
+            inner, out, opening = m.group(2), [], True
+            for ch in inner:
+                if ch == '"':
+                    out.append("«" if opening else "»")
+                    opening = not opening
+                else:
+                    out.append(ch)
+            line = m.group(1) + "".join(out) + m.group(3)
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def load_manual(cache: "JsonCache") -> int:
     """Carica le traduzioni fatte a mano (traduzioni/fatte/*.json) nella cache."""
     count = 0
     for path in sorted(MANUAL_DIR.glob("*.json")):
+        raw = path.read_text(encoding="utf-8")
         try:
-            items = json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as err:
-            print(f"Traduzioni: {path.name} non è un JSON valido ({err})")
-            continue
+            items = json.loads(raw)
+        except json.JSONDecodeError:
+            try:
+                items = json.loads(repair_quotes(raw))
+            except json.JSONDecodeError as err:
+                print(f"Traduzioni: {path.name} non è un JSON valido ({err})")
+                continue
         if isinstance(items, dict):
             items = items.get("schede") or items.get("items") or []
         for item in items:
