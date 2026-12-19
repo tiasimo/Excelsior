@@ -32,6 +32,18 @@ jobs:
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
         run: python importer/import_screen.py --out site
+      - name: Recupera la cache di traduzioni e Comic Vine
+        uses: actions/cache@v4
+        with:
+          path: cache
+          key: importer-cache-${{ github.run_id }}
+          restore-keys: importer-cache-
+      - name: Importa i personaggi
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+          COMICVINE_API_KEY: ${{ secrets.COMICVINE_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python importer/import_characters.py --out site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

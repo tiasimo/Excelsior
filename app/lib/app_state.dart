@@ -35,6 +35,8 @@ class AppState extends ChangeNotifier {
   String baseThemeId = 'classico616';
   List<Work> works = const [];
   List<UpcomingItem> _upcoming = const [];
+  List<CharacterSummary> characters = const [];
+  final Map<String, CharacterDetail> _characterCache = {};
   Map<String, Work> _byId = const {};
   bool loading = true;
   String? error;
@@ -138,6 +140,19 @@ class AppState extends ChangeNotifier {
 
   Work? workById(String id) => _byId[id];
 
+  List<CharacterSummary> charactersIn(String workId) =>
+      characters.where((c) => c.screen.contains(workId)).toList();
+
+  Future<CharacterDetail?> character(String id) async {
+    final cached = _characterCache[id];
+    if (cached != null) return cached;
+    final raw = await _fetch('characters/$id.json');
+    if (raw == null) return null;
+    final detail = CharacterDetail.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    _characterCache[id] = detail;
+    return detail;
+  }
+
   Future<void> load() async {
     _applyThemes(await rootBundle.loadString('assets/themes.json'));
     notifyListeners();
@@ -159,6 +174,13 @@ class AppState extends ChangeNotifier {
         final list = (jsonDecode(worksRaw) as Map<String, dynamic>)['works'] as List<dynamic>;
         works = [for (final w in list) Work.fromJson(w as Map<String, dynamic>)];
         _byId = {for (final w in works) w.id: w};
+      }
+
+      final charactersRaw = await _fetch('characters/index.json');
+      if (charactersRaw != null) {
+        final list = (jsonDecode(charactersRaw) as Map<String, dynamic>)['characters'] as List<dynamic>;
+        characters = [for (final c in list) CharacterSummary.fromJson(c as Map<String, dynamic>)];
+        _characterCache.clear();
       }
 
       final upcomingRaw = await _fetch('screen/upcoming.json');

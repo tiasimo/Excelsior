@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'character_screen.dart';
 import 'work_screen.dart';
 
 enum _Filter { tutti, film, serie, animazione }
@@ -25,6 +26,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
   _Filter _filter = _Filter.tutti;
   bool _onlyMcu = false;
   String _query = '';
+  bool _people = false;
+
+  bool _matchesCharacter(CharacterSummary c) {
+    if (_query.isEmpty) return true;
+    final q = _query.toLowerCase();
+    return c.name.toLowerCase().contains(q) || c.alias.toLowerCase().contains(q);
+  }
 
   bool _matches(Work w) {
     if (_onlyMcu && !w.mcu) return false;
@@ -48,6 +56,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final state = AppScope.of(context);
     final p = Ink616.of(context).palette;
     final results = state.works.where(_matches).toList().reversed.toList();
+    final people = state.characters.where(_matchesCharacter).toList()
+      ..sort((a, b) => a.displayName.compareTo(b.displayName));
 
     return CustomScrollView(
       slivers: [
@@ -57,15 +67,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
             children: [
               Text('ESPLORA', style: headline(32, p.text)),
               const SizedBox(height: 12),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Film e serie')),
+                  ButtonSegment(value: true, label: Text('Personaggi')),
+                ],
+                selected: {_people},
+                onSelectionChanged: (s) => setState(() => _people = s.first),
+              ),
+              const SizedBox(height: 12),
               TextField(
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: 'Cerca film e serie…',
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: _people ? 'Cerca personaggi…' : 'Cerca film e serie…',
                 ),
                 onChanged: (v) => setState(() => _query = v.trim()),
               ),
               const SizedBox(height: 12),
-              Wrap(
+              if (!_people) Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
@@ -83,10 +102,48 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 ],
               ),
               const SizedBox(height: 8),
-              Text('${results.length} risultati', style: TextStyle(fontSize: 12, color: p.muted)),
+              Text('${_people ? people.length : results.length} risultati',
+                  style: TextStyle(fontSize: 12, color: p.muted)),
             ],
           ),
         ),
+        if (_people)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 10,
+                childAspectRatio: 0.62,
+              ),
+              itemCount: people.length,
+              itemBuilder: (context, i) {
+                final c = people[i];
+                return InkWell(
+                  onTap: () => openCharacter(context, c.id),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AspectRatio(
+                        aspectRatio: 1,
+                        child: Container(
+                          decoration: BoxDecoration(border: Border.all(color: p.border, width: 1.5)),
+                          child: NetImage(c.image, label: c.displayName),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(c.displayName.toUpperCase(),
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: headline(15, p.text)),
+                      Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, color: p.muted)),
+                    ],
+                  ),
+                );
+              },
+            ),
+          )
+        else
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
           sliver: SliverGrid.builder(

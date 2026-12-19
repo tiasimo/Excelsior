@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'character_screen.dart';
 
 void openWork(BuildContext context, String workId) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WorkScreen(workId: workId)));
@@ -167,6 +168,22 @@ class WorkScreen extends StatelessWidget {
                       ' · ${shortDate(next.date!)}',
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
+                  ),
+                ],
+                if (state.charactersIn(work.id).isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  Text('PERSONAGGI', style: headline(18, p.text)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final c in state.charactersIn(work.id))
+                        ActionChip(
+                          label: Text(c.displayName),
+                          onPressed: () => openCharacter(context, c.id),
+                        ),
+                    ],
                   ),
                 ],
                 const SizedBox(height: 20),

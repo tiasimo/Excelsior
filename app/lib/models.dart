@@ -234,3 +234,159 @@ class EventTheme {
     );
   }
 }
+
+List<String> _strings(Object? value) =>
+    value is List ? [for (final v in value) if (v is String && v.isNotEmpty) v] : const [];
+
+class CharacterSummary {
+  const CharacterSummary({
+    required this.id,
+    required this.name,
+    required this.alias,
+    required this.realities,
+    required this.screen,
+    this.image,
+  });
+
+  final String id;
+  final String name;
+  final String alias;
+  final List<String> realities;
+  final List<String> screen;
+  final String? image;
+
+  /// Nome principale da mostrare: l'alias se diverso dal nome.
+  String get displayName => alias.isNotEmpty ? alias : name;
+
+  factory CharacterSummary.fromJson(Map<String, dynamic> json) => CharacterSummary(
+        id: json['id'] as String,
+        name: (json['name'] as String?) ?? '',
+        alias: (json['alias'] as String?) ?? '',
+        realities: _strings(json['realities']),
+        screen: _strings(json['screen']),
+        image: json['image'] as String?,
+      );
+}
+
+class CharacterVersion {
+  const CharacterVersion({
+    required this.key,
+    required this.reality,
+    required this.realName,
+    required this.currentAlias,
+    required this.aliases,
+    required this.affiliation,
+    required this.base,
+    required this.creators,
+    required this.first,
+    required this.occupation,
+    required this.bioIt,
+    required this.bioEn,
+    required this.powersIt,
+    required this.powersEn,
+    required this.page,
+  });
+
+  final String key;
+  final String reality;
+  final String realName;
+  final String currentAlias;
+  final List<String> aliases;
+  final List<String> affiliation;
+  final String base;
+  final String creators;
+  final String first;
+  final String occupation;
+  final String bioIt;
+  final String bioEn;
+  final List<String> powersIt;
+  final String powersEn;
+  final String page;
+
+  bool get isMcu => key == 'mcu';
+
+  factory CharacterVersion.fromJson(String key, Map<String, dynamic> json) => CharacterVersion(
+        key: key,
+        reality: (json['reality'] as String?) ?? key,
+        realName: (json['real_name'] as String?) ?? '',
+        currentAlias: (json['current_alias'] as String?) ?? '',
+        aliases: _strings(json['aliases']),
+        affiliation: _strings(json['affiliation']),
+        base: (json['base'] as String?) ?? '',
+        creators: (json['creators'] as String?) ?? '',
+        first: (json['first'] as String?) ?? '',
+        occupation: (json['occupation'] as String?) ?? '',
+        bioIt: (json['bio_it'] as String?) ?? '',
+        bioEn: (json['bio_en'] as String?) ?? '',
+        powersIt: _strings(json['powers_it']),
+        powersEn: (json['powers_en'] as String?) ?? '',
+        page: (json['page'] as String?) ?? '',
+      );
+}
+
+class ScreenAppearance {
+  const ScreenAppearance({
+    required this.workId,
+    required this.title,
+    required this.actor,
+    required this.asCharacter,
+    required this.mcu,
+    this.date,
+  });
+
+  final String workId;
+  final String title;
+  final String actor;
+  final String asCharacter;
+  final bool mcu;
+  final DateTime? date;
+
+  factory ScreenAppearance.fromJson(Map<String, dynamic> json) => ScreenAppearance(
+        workId: json['work_id'] as String,
+        title: (json['title'] as String?) ?? '',
+        actor: (json['actor'] as String?) ?? '',
+        asCharacter: (json['as'] as String?) ?? '',
+        mcu: (json['mcu'] as bool?) ?? false,
+        date: _parseDate(json['date']),
+      );
+}
+
+class CharacterDetail {
+  const CharacterDetail({
+    required this.id,
+    required this.name,
+    required this.alias,
+    required this.versions,
+    required this.screen,
+    this.image,
+    this.comicvineUrl,
+  });
+
+  final String id;
+  final String name;
+  final String alias;
+  final List<CharacterVersion> versions;
+  final List<ScreenAppearance> screen;
+  final String? image;
+  final String? comicvineUrl;
+
+  factory CharacterDetail.fromJson(Map<String, dynamic> json) {
+    final raw = (json['versions'] as Map<String, dynamic>?) ?? const {};
+    return CharacterDetail(
+      id: json['id'] as String,
+      name: (json['name'] as String?) ?? '',
+      alias: (json['alias'] as String?) ?? '',
+      image: json['image'] as String?,
+      comicvineUrl: json['comicvine_url'] as String?,
+      versions: [
+        for (final key in const ['616', 'mcu'])
+          if (raw[key] is Map<String, dynamic>)
+            CharacterVersion.fromJson(key, raw[key] as Map<String, dynamic>),
+      ],
+      screen: [
+        for (final s in (json['screen'] as List<dynamic>? ?? const []))
+          ScreenAppearance.fromJson(s as Map<String, dynamic>),
+      ],
+    );
+  }
+}
