@@ -30,6 +30,10 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
         ),
+        if (state.progress != null) ...[
+          const SizedBox(height: 24),
+          _ProgressPanel(info: state.progress!),
+        ],
         const SizedBox(height: 24),
         Text('MODALITÀ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1, color: p.muted)),
         const SizedBox(height: 8),
@@ -153,6 +157,106 @@ class _ThemeTile extends StatelessWidget {
               OutlinedButton(onPressed: onUse, child: const Text('Usa')),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ProgressPanel extends StatelessWidget {
+  const _ProgressPanel({required this.info});
+
+  final ProgressInfo info;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Ink616.of(context).palette;
+    final updated = info.updated;
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('AVANZAMENTO', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1, color: p.muted)),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text('${info.percent.toStringAsFixed(1)}%', style: headline(40, p.primary)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text('tradotto in italiano\n${info.translated} schede su ${info.total}',
+                      style: TextStyle(fontSize: 12.5, color: p.muted)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _Bar(ratio: info.total == 0 ? 0 : info.translated / info.total, height: 12),
+          const SizedBox(height: 14),
+          for (final r in info.byType) _RowBar(row: r),
+          if (info.imports.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Text('IMPORTAZIONE DALLA WIKI',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1, color: p.muted)),
+            const SizedBox(height: 8),
+            for (final r in info.imports) _RowBar(row: r),
+          ],
+          if (updated != null) ...[
+            const SizedBox(height: 8),
+            Text('Aggiornato il ${shortDate(updated)} alle ${updated.hour.toString().padLeft(2, '0')}:${updated.minute.toString().padLeft(2, '0')}',
+                style: TextStyle(fontSize: 11.5, color: p.muted)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RowBar extends StatelessWidget {
+  const _RowBar({required this.row});
+
+  final ProgressRow row;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Ink616.of(context).palette;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(row.label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600))),
+              Text('${(row.ratio * 100).toStringAsFixed(0)}% · ${row.done}/${row.total}',
+                  style: TextStyle(fontSize: 11.5, color: p.muted)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          _Bar(ratio: row.ratio, height: 6),
+        ],
+      ),
+    );
+  }
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar({required this.ratio, required this.height});
+
+  final double ratio;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Ink616.of(context).palette;
+    return Container(
+      height: height,
+      decoration: BoxDecoration(color: p.border.withValues(alpha: 0.35)),
+      alignment: Alignment.centerLeft,
+      child: FractionallySizedBox(
+        widthFactor: ratio.clamp(0.0, 1.0),
+        child: Container(color: p.primary),
       ),
     );
   }

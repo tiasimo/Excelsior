@@ -616,3 +616,77 @@ class ComicAppearance {
   final String label;
   final String date;
 }
+
+const progressLabels = {
+  'personaggio': 'Personaggi',
+  'albo': 'Albi',
+  'team': 'Team',
+  'luogo': 'Luoghi',
+  'oggetto': 'Oggetti',
+  'veicolo': 'Veicoli',
+  'specie': 'Specie',
+  'evento': 'Eventi',
+  'realta': 'Realtà',
+  'autore': 'Autori',
+  'personaggi': 'Personaggi',
+  'albi': 'Albi',
+  'luoghi': 'Luoghi',
+  'oggetti': 'Oggetti',
+  'veicoli': 'Veicoli',
+  'eventi': 'Eventi',
+  'autori': 'Autori',
+};
+
+class ProgressRow {
+  const ProgressRow(this.label, this.done, this.total);
+
+  final String label;
+  final int done;
+  final int total;
+
+  double get ratio => total == 0 ? 0 : done / total;
+}
+
+/// Avanzamento di traduzione e importazione, da traduzioni/index.json.
+class ProgressInfo {
+  const ProgressInfo({
+    required this.translated,
+    required this.total,
+    required this.percent,
+    required this.byType,
+    required this.imports,
+    this.updated,
+  });
+
+  final int translated;
+  final int total;
+  final double percent;
+  final List<ProgressRow> byType;
+  final List<ProgressRow> imports;
+  final DateTime? updated;
+
+  static List<ProgressRow> _rows(Object? raw, {required bool imports}) {
+    if (raw is! Map<String, dynamic>) return const [];
+    final rows = <ProgressRow>[];
+    for (final e in raw.entries) {
+      final label = progressLabels[e.key] ?? e.key;
+      final v = e.value;
+      if (!imports && v is List && v.length >= 2) {
+        rows.add(ProgressRow(label, (v[0] as num).toInt(), (v[1] as num).toInt()));
+      } else if (imports && v is Map<String, dynamic>) {
+        rows.add(ProgressRow(label, (v['importate'] as num?)?.toInt() ?? 0, (v['totale'] as num?)?.toInt() ?? 0));
+      }
+    }
+    rows.sort((a, b) => b.total.compareTo(a.total));
+    return rows;
+  }
+
+  factory ProgressInfo.fromJson(Map<String, dynamic> json) => ProgressInfo(
+        translated: (json['tradotte'] as num?)?.toInt() ?? 0,
+        total: (json['totale'] as num?)?.toInt() ?? 0,
+        percent: (json['percentuale'] as num?)?.toDouble() ?? 0,
+        byType: _rows(json['per_tipo'], imports: false),
+        imports: _rows(json['importazione'], imports: true),
+        updated: _parseDate(json['generated'])?.toLocal(),
+      );
+}

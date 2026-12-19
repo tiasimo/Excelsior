@@ -166,7 +166,7 @@ def import_sections(out: Path, translator: Translator, max_fetch: int) -> tuple[
             used.add(eid)
             score = entry.get("length", 0)
             it = translator.translate(base, data.get("text_en", ""), data.get("powers_en", ""))
-            if not it and (data.get("text_en") or data.get("powers_en")):
+            if data.get("text_en") or data.get("powers_en"):
                 needs.append({
                     "k": digest(data.get("text_en", ""), data.get("powers_en", "")),
                     "nome": f"{base} ({label})",
@@ -225,7 +225,7 @@ def import_comics(out: Path, translator: Translator, max_fetch: int) -> tuple[in
         date = data.get("release") or (f"{data['year']}-{data['month']:02d}" if data.get("year") and data.get("month") else data.get("year", ""))
         featured = [char_titles[t] for t in data.get("featured", []) if t in char_titles]
         it = translator.cache.data.get(digest(data.get("synopsis_en", ""), "")) if data.get("synopsis_en") else None
-        if not it and data.get("synopsis_en"):
+        if data.get("synopsis_en"):
             needs.append({
                 "k": digest(data["synopsis_en"], ""),
                 "nome": f"{name} Vol {volume} #{number}",

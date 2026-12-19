@@ -149,6 +149,9 @@ def refresh(name: str, templates: list[str], keep: Callable[[str], bool], parse:
         if title not in pages:
             del cache.data[title]
     cache.save()
+    progress = JsonCache("progress")
+    progress.data[name] = {"totale": len(pages), "importate": sum(1 for t in pages if t in cache.data)}
+    progress.save()
     return pages, cache
 
 

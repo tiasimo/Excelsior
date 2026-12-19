@@ -52,15 +52,20 @@ def main() -> None:
 
     tr = JsonCache("translations")
     load_manual(tr)
-    needs: dict[str, dict] = {}
+    items: dict[str, dict] = {}
     for path in sorted(CACHE.glob("needs-*.json")):
         for item in json.loads(path.read_text(encoding="utf-8")):
             key = item.get("k")
-            if not key or key in tr.data:
-                continue
-            if key not in needs or item.get("score", 0) > needs[key].get("score", 0):
-                needs[key] = item
-    ordered = sorted(needs.values(), key=lambda i: -i.get("score", 0))
+            if key and (key not in items or item.get("score", 0) > items[key].get("score", 0)):
+                items[key] = item
+    per_type: dict[str, list[int]] = {}
+    for item in items.values():
+        counts = per_type.setdefault(item.get("tipo", "altro"), [0, 0])
+        counts[1] += 1
+        if item["k"] in tr.data:
+            counts[0] += 1
+    ordered = sorted((i for i in items.values() if i["k"] not in tr.data), key=lambda i: -i.get("score", 0))
+    translated = len(items) - len(ordered)
     folder = out / "traduzioni"
     folder.mkdir(parents=True, exist_ok=True)
     lots = []
@@ -74,13 +79,18 @@ def main() -> None:
         lots.append({"file": name, "schede": len(chunk), "primo": chunk[0]["nome"] if chunk else ""})
     (folder / "ISTRUZIONI.txt").write_text(PROMPT, encoding="utf-8")
     generated = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    progress = JsonCache("progress").data
     write_json(folder / "index.json", {
         "generated": generated,
         "da_tradurre": len(ordered),
-        "tradotte": len(tr.data),
+        "tradotte": translated,
+        "totale": len(items),
+        "percentuale": round(100 * translated / len(items), 1) if items else 0,
+        "per_tipo": per_type,
+        "importazione": progress,
         "lotti": lots,
     })
-    print(f"Da tradurre: {len(ordered)} schede; pubblicati {len(lots)} lotti; gia' tradotte: {len(tr.data)}")
+    print(f"Tradotte {translated} su {len(items)}; pubblicati {len(lots)} lotti")
 
     # meta.json con tutti gli indici
     files = {}

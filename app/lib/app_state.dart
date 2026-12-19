@@ -45,6 +45,7 @@ class AppState extends ChangeNotifier {
   List<SectionInfo> sections = const [];
   final Map<String, List<EntrySummary>> _sectionIndex = {};
   List<SeriesSummary>? _series;
+  ProgressInfo? progress;
   Map<String, Work> _byId = const {};
   bool loading = true;
   String? error;
@@ -277,6 +278,11 @@ class AppState extends ChangeNotifier {
         sections = [for (final x in list) SectionInfo.fromJson(x as Map<String, dynamic>)];
         _sectionIndex.clear();
         _series = null;
+      }
+
+      final progressRaw = await _fetch('traduzioni/index.json');
+      if (progressRaw != null) {
+        progress = ProgressInfo.fromJson(jsonDecode(progressRaw) as Map<String, dynamic>);
       }
 
       final upcomingRaw = await _fetch('screen/upcoming.json');

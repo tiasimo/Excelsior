@@ -236,7 +236,7 @@ def main() -> None:
             it = translator.translate(label, v.get("bio_en", ""), v.get("powers_en", ""))
             v["bio_it"] = (it or {}).get("bio", "")
             v["powers_it"] = (it or {}).get("powers", [])
-            if not it and (v.get("bio_en") or v.get("powers_en")):
+            if v.get("bio_en") or v.get("powers_en"):
                 needs.append({
                     "k": digest(v.get("bio_en", ""), v.get("powers_en", "")),
                     "nome": f"{label} ({v['reality']})",
