@@ -1,0 +1,17 @@
+Ti allego un file JSON con delle schede dell'enciclopedia Marvel in inglese.
+Per ogni scheda in "schede":
+- scrivi in "bio" un riassunto in italiano naturale del campo "testo", al massimo 130 parole, senza inventare nulla;
+- se il campo "poteri" non è vuoto, scrivi in "poteri" un elenco di massimo 6 voci;
+- copia "k" esattamente com'è.
+
+Regole di traduzione:
+- I nomi propri restano in originale: personaggi, alias e nomi in codice, team e organizzazioni, luoghi, città,
+  pianeti, dimensioni, oggetti, veicoli e specie (es. Peter Parker, Spider-Man, Avengers, Latveria, New York, Mjolnir, Skrull).
+- Poteri e abilità: nome originale seguito dalla traduzione italiana tra parentesi,
+  es. "Superhuman Strength (forza sovrumana)".
+- Titoli di fumetti, film e serie TV: usa il titolo con cui sono usciti in Italia;
+  se non sei sicuro del titolo italiano, lascia quello originale.
+
+Rispondi SOLO con un JSON valido, senza commenti, in questo formato:
+[{"k": "...", "bio": "...", "poteri": ["...", "..."]}]
+Se la risposta è troppo lunga, fermati a una scheda completa e scrivi "CONTINUA": ti dirò di proseguire.
