@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config.dart';
@@ -36,7 +38,10 @@ class AppState extends ChangeNotifier {
   List<Work> works = const [];
   List<UpcomingItem> _upcoming = const [];
   List<CharacterSummary> characters = const [];
+  Map<String, CharacterSummary> _charById = const {};
+  Map<String, List<String>> _charsByWork = const {};
   final Map<String, CharacterDetail> _characterCache = {};
+  Directory? _cacheDir;
   Map<String, Work> _byId = const {};
   bool loading = true;
   String? error;
@@ -140,13 +145,17 @@ class AppState extends ChangeNotifier {
 
   Work? workById(String id) => _byId[id];
 
-  List<CharacterSummary> charactersIn(String workId) =>
-      characters.where((c) => c.screen.contains(workId)).toList();
+  List<CharacterSummary> charactersIn(String workId) => [
+        for (final id in _charsByWork[workId] ?? const <String>[])
+          if (_charById[id] != null) _charById[id]!,
+      ];
 
   Future<CharacterDetail?> character(String id) async {
     final cached = _characterCache[id];
     if (cached != null) return cached;
-    final raw = await _fetch('characters/$id.json');
+    final first = id.isEmpty ? '_' : id[0];
+    final shard = RegExp(r'[a-z0-9]').hasMatch(first) ? first : '_';
+    final raw = await _fetch('characters/$shard/$id.json');
     if (raw == null) return null;
     final detail = CharacterDetail.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     _characterCache[id] = detail;
@@ -178,9 +187,21 @@ class AppState extends ChangeNotifier {
 
       final charactersRaw = await _fetch('characters/index.json');
       if (charactersRaw != null) {
-        final list = (jsonDecode(charactersRaw) as Map<String, dynamic>)['characters'] as List<dynamic>;
-        characters = [for (final c in list) CharacterSummary.fromJson(c as Map<String, dynamic>)];
+        final json = jsonDecode(charactersRaw) as Map<String, dynamic>;
+        final base = (json['image_base'] as String?) ?? '';
+        characters = [
+          for (final row in (json['rows'] as List<dynamic>? ?? const []))
+            CharacterSummary.fromRow(row as List<dynamic>, base),
+        ];
+        _charById = {for (final c in characters) c.id: c};
         _characterCache.clear();
+      }
+      final screenRaw = await _fetch('characters/screen.json');
+      if (screenRaw != null) {
+        final json = jsonDecode(screenRaw) as Map<String, dynamic>;
+        _charsByWork = {
+          for (final e in json.entries) e.key: [for (final id in e.value as List<dynamic>) id as String],
+        };
       }
 
       final upcomingRaw = await _fetch('screen/upcoming.json');
@@ -196,21 +217,28 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Scarica un file; se la rete non c'e' usa l'ultima copia salvata.
+  /// Scarica un file; se la rete non c'e' usa l'ultima copia salvata sul telefono.
   Future<String?> _fetch(String path) async {
-    final key = 'cache:$path';
+    final file = await _cacheFile(path);
     try {
       final res = await http
           .get(Uri.parse('$dataBaseUrl/$path'))
-          .timeout(const Duration(seconds: 20));
+          .timeout(const Duration(seconds: 30));
       if (res.statusCode == 200) {
         final body = utf8.decode(res.bodyBytes);
-        await _prefs.setString(key, body);
+        await file.parent.create(recursive: true);
+        await file.writeAsString(body);
         return body;
       }
     } catch (_) {
-      // Rete assente o lenta: si usa la cache.
+      // Rete assente o lenta: si usa la copia salvata.
     }
-    return _prefs.getString(key);
+    if (await file.exists()) return file.readAsString();
+    return _prefs.getString('cache:$path'); // copie della versione 0.1
+  }
+
+  Future<File> _cacheFile(String path) async {
+    _cacheDir ??= Directory('${(await getApplicationSupportDirectory()).path}/dati');
+    return File('${_cacheDir!.path}/$path');
   }
 }

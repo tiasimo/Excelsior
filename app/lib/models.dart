@@ -238,33 +238,36 @@ class EventTheme {
 List<String> _strings(Object? value) =>
     value is List ? [for (final v in value) if (v is String && v.isNotEmpty) v] : const [];
 
+String? fandomImage(String base, String path, {int width = 400}) =>
+    path.isEmpty ? null : '$base$path/revision/latest/scale-to-width-down/$width';
+
 class CharacterSummary {
   const CharacterSummary({
     required this.id,
+    required this.display,
     required this.name,
-    required this.alias,
     required this.realities,
-    required this.screen,
+    required this.score,
     this.image,
   });
 
   final String id;
+  final String display;
   final String name;
-  final String alias;
   final List<String> realities;
-  final List<String> screen;
+  final int score;
   final String? image;
 
-  /// Nome principale da mostrare: l'alias se diverso dal nome.
-  String get displayName => alias.isNotEmpty ? alias : name;
+  String get displayName => display.isNotEmpty ? display : name;
 
-  factory CharacterSummary.fromJson(Map<String, dynamic> json) => CharacterSummary(
-        id: json['id'] as String,
-        name: (json['name'] as String?) ?? '',
-        alias: (json['alias'] as String?) ?? '',
-        realities: _strings(json['realities']),
-        screen: _strings(json['screen']),
-        image: json['image'] as String?,
+  /// Riga dell'indice compatto: [id, display, name, realities, image, score].
+  factory CharacterSummary.fromRow(List<dynamic> row, String imageBase) => CharacterSummary(
+        id: row[0] as String,
+        display: (row[1] as String?) ?? '',
+        name: (row[2] as String?) ?? '',
+        realities: ((row[3] as String?) ?? '').split(',').where((r) => r.isNotEmpty).toList(),
+        image: fandomImage(imageBase, (row[4] as String?) ?? '', width: 200),
+        score: (row[5] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -304,6 +307,13 @@ class CharacterVersion {
   final String page;
 
   bool get isMcu => key == 'mcu';
+
+  String get shortLabel => switch (key) {
+        '616' => 'Terra-616',
+        'mcu' => 'MCU',
+        '1610' => 'Ultimate',
+        _ => reality,
+      };
 
   factory CharacterVersion.fromJson(String key, Map<String, dynamic> json) => CharacterVersion(
         key: key,
@@ -376,12 +386,12 @@ class CharacterDetail {
       id: json['id'] as String,
       name: (json['name'] as String?) ?? '',
       alias: (json['alias'] as String?) ?? '',
-      image: json['image'] as String?,
+      image: fandomImage((json['image_base'] as String?) ?? '', (json['image'] as String?) ?? ''),
       comicvineUrl: json['comicvine_url'] as String?,
       versions: [
-        for (final key in const ['616', 'mcu'])
-          if (raw[key] is Map<String, dynamic>)
-            CharacterVersion.fromJson(key, raw[key] as Map<String, dynamic>),
+        for (final entry in raw.entries)
+          if (entry.value is Map<String, dynamic>)
+            CharacterVersion.fromJson(entry.key, entry.value as Map<String, dynamic>),
       ],
       screen: [
         for (final s in (json['screen'] as List<dynamic>? ?? const []))

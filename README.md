@@ -9,8 +9,8 @@ Enciclopedia Marvel personale: fumetti, film, serie, animazione. App Flutter per
 | `app/` | L'app Flutter (temi, Home, Esplora, Uscite, Profilo, scheda opera) |
 | `app/assets/themes.json` | Temi base ed evento (Classico 616, Doomsday...), scuri e chiari |
 | `importer/import_screen.py` | Film e serie da TMDB |
-| `importer/import_characters.py` | Personaggi: Marvel Database, Comic Vine, traduzione Gemini, crediti TMDB |
-| `importer/characters.json` | Elenco dei personaggi da importare (aggiungine pure) |
+| `importer/import_characters.py` | Tutti i personaggi del Marvel Database (Terra-616, MCU, Ultimate), traduzione Gemini, crediti TMDB |
+| `importer/characters.json` | Personaggi principali: nome e alias italiani, nomi da cercare nei crediti |
 | `.github/workflows/data.yml` | Ogni notte importa i dati e li pubblica su GitHub Pages |
 | `.github/workflows/build.yml` | Compila l'APK a ogni modifica dell'app |
 
@@ -21,15 +21,17 @@ I dati vengono pubblicati su `https://tiasimo.github.io/Excelsior/` e l'app li s
 Settings → Secrets and variables → Actions:
 
 - `TMDB_TOKEN`: API Read Access Token di TMDB (film e serie)
-- `COMICVINE_API_KEY`: chiave di Comic Vine (immagini dei personaggi, poi fumetti)
+- `COMICVINE_API_KEY`: chiave di Comic Vine (catalogo fumetti, fase successiva)
 - `GEMINI_API_KEY`: traduzione e riassunto in italiano delle biografie
 - `GEMINI_MODEL` (facoltativo, come variabile d'ambiente): modello Gemini da usare
 
 Settings → Pages → Source: **GitHub Actions**.
 
-## Aggiungere un personaggio
+## Personaggi
 
-Aggiungi una riga in `importer/characters.json`: `616` è il titolo della pagina sul Marvel Database, `mcu` quello della versione cinematografica (o `null`), `screen` i nomi da cercare nei crediti di film e serie, `cv` il nome inglese su Comic Vine se l'alias è in italiano.
+L'importatore prende tutte le pagine personaggio del Marvel Database nelle realtà Terra-616, MCU (Terra-199999) e Ultimate (Terra-1610); altre realtà si aggiungono con la variabile `REALITIES` (es. `Earth-10005`). Ogni notte scarica solo le pagine modificate e traduce in italiano fino a `TRANSLATE_BUDGET` schede, dai personaggi più importanti.
+
+`importer/characters.json` serve solo per i personaggi principali: nome e alias in italiano, titoli delle pagine quando le versioni hanno nomi diversi (es. Natalia Romanova / Natalia Romanoff) e nomi da cercare nei crediti di film e serie.
 
 ## Aggiungere un tema evento
 
@@ -38,4 +40,4 @@ Aggiungi una voce in `app/assets/themes.json` con `start` (data di uscita) e `da
 ## Crediti
 
 Dati e immagini di film e serie: [TMDB](https://www.themoviedb.org). Questo prodotto usa l'API di TMDB ma non è approvato o certificato da TMDB.
-Biografie: [Marvel Database](https://marvel.fandom.com) su Fandom, licenza CC BY-SA. Immagini dei personaggi: [Comic Vine](https://comicvine.gamespot.com). App non ufficiale, non affiliata a Marvel o Disney.
+Biografie: [Marvel Database](https://marvel.fandom.com) su Fandom, licenza CC BY-SA. Immagini dei personaggi: Marvel Database. App non ufficiale, non affiliata a Marvel o Disney.

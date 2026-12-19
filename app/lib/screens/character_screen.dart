@@ -115,7 +115,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
           SegmentedButton<String>(
             segments: [
               for (final item in versions)
-                ButtonSegment(value: item.key, label: Text(item.isMcu ? 'MCU' : item.reality)),
+                ButtonSegment(value: item.key, label: Text(item.shortLabel)),
             ],
             selected: {key ?? versions.first.key},
             onSelectionChanged: (s) => setState(() {
@@ -151,8 +151,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
         const SizedBox(height: 24),
         Text(
           [
-            if (v != null && v.page.isNotEmpty) 'Testo: Marvel Database (Fandom), licenza CC BY-SA · ${v.page}',
-            if (c.comicvineUrl != null) 'Immagine: Comic Vine · ${c.comicvineUrl}',
+            if (v != null && v.page.isNotEmpty) 'Testo e immagine: Marvel Database (Fandom), testi CC BY-SA · ${v.page}',
           ].join('\n'),
           style: TextStyle(fontSize: 11, color: p.muted),
         ),

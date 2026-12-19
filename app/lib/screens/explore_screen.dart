@@ -31,7 +31,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   bool _matchesCharacter(CharacterSummary c) {
     if (_query.isEmpty) return true;
     final q = _query.toLowerCase();
-    return c.name.toLowerCase().contains(q) || c.alias.toLowerCase().contains(q);
+    return c.name.toLowerCase().contains(q) || c.display.toLowerCase().contains(q);
   }
 
   bool _matches(Work w) {
@@ -56,8 +56,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final state = AppScope.of(context);
     final p = Ink616.of(context).palette;
     final results = state.works.where(_matches).toList().reversed.toList();
-    final people = state.characters.where(_matchesCharacter).toList()
-      ..sort((a, b) => a.displayName.compareTo(b.displayName));
+    final people = state.characters.where(_matchesCharacter).toList();
 
     return CustomScrollView(
       slivers: [
