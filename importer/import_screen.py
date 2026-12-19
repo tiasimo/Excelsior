@@ -33,16 +33,23 @@ ROOT = Path(__file__).resolve().parent.parent
 
 class Tmdb:
     def __init__(self, token: str) -> None:
+        token = token.strip().strip('"').strip()
+        if token.lower().startswith("bearer "):
+            token = token[7:].strip()
         self.token = token
+        # La "API Key" corta (32 caratteri) va nella query; il "Read Access Token" lungo nell'intestazione.
+        self.short_key = len(token) == 32 and "." not in token
         self.calls = 0
 
     def get(self, path: str, **params) -> dict:
+        if self.short_key:
+            params["api_key"] = self.token
         query = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
         url = f"{API}{path}?{query}" if query else f"{API}{path}"
-        req = urllib.request.Request(
-            url,
-            headers={"Authorization": f"Bearer {self.token}", "Accept": "application/json"},
-        )
+        headers = {"Accept": "application/json"}
+        if not self.short_key:
+            headers["Authorization"] = f"Bearer {self.token}"
+        req = urllib.request.Request(url, headers=headers)
         for attempt in range(4):
             try:
                 with urllib.request.urlopen(req, timeout=30) as resp:
@@ -54,7 +61,7 @@ class Tmdb:
                     time.sleep(2 * (attempt + 1))
                     continue
                 if err.code == 401:
-                    sys.exit("TMDB ha rifiutato il token: controlla il secret TMDB_TOKEN.")
+                    sys.exit(f"TMDB ha rifiutato la chiave (lunghezza {len(self.token)} caratteri): controlla il secret TMDB_TOKEN.")
                 raise
             except urllib.error.URLError:
                 time.sleep(2 * (attempt + 1))
