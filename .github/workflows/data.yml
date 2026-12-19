@@ -2,7 +2,7 @@ name: Aggiorna dati
 
 on:
   schedule:
-    - cron: '17 3 * * *'
+    - cron: '17 */4 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -32,22 +32,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Importa film e serie da TMDB
-        env:
-          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
-        run: python importer/import_screen.py --out site
       - name: Recupera la cache (pagine scaricate e traduzioni)
         uses: actions/cache@v4
         with:
           path: cache
           key: importer-cache-${{ github.run_id }}
           restore-keys: importer-cache-
+      - name: Traduci con Gemini (a gruppi, finché c'è quota)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python importer/translate.py
+      - name: Importa film e serie da TMDB
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: python importer/import_screen.py --out site
       - name: Importa i personaggi
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
           COMICVINE_API_KEY: ${{ secrets.COMICVINE_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TRANSLATE_BUDGET: '300'
+          TRANSLATE_BUDGET: '0'
         run: python importer/import_characters.py --out site
       - name: Importa team, luoghi, oggetti, specie, eventi, realtà, autori e albi
         run: python importer/import_wiki.py --out site
