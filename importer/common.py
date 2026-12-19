@@ -178,6 +178,19 @@ def load_manual(cache: "JsonCache") -> int:
     return count
 
 
+TRANSLATION_RULES = (
+    "Regole di traduzione:\n"
+    "- I nomi propri restano in originale: personaggi, alias e nomi in codice, team e organizzazioni, "
+    "luoghi, città, pianeti, dimensioni, oggetti, veicoli e specie (es. Peter Parker, Spider-Man, Avengers, "
+    "Latveria, New York, Mjolnir, Skrull).\n"
+    "- Poteri e abilità: scrivi il nome originale seguito dalla traduzione italiana tra parentesi, "
+    "es. \"Superhuman Strength (forza sovrumana)\".\n"
+    "- Titoli di fumetti, film e serie TV: usa il titolo con cui sono usciti in Italia; "
+    "se non sei sicuro del titolo italiano, lascia quello originale.\n"
+)
+PROMPT_VERSION = 2
+
+
 class Translator:
     def __init__(self, key: str, cache: JsonCache, budget: int) -> None:
         self.key = key
@@ -190,8 +203,11 @@ class Translator:
         if not bio and not powers:
             return None
         hit = self.cache.data.get(digest(bio, powers))
-        if hit is not None:
+        fresh = hit is not None and (hit.get("manual") or hit.get("v", 1) >= PROMPT_VERSION)
+        if fresh:
             return hit
+        if hit is not None and (not self.key or self.budget <= 0 or not self.models):
+            return hit  # traduzione con le regole vecchie: la rifaccio quando c'e' quota
         if not self.key or self.budget <= 0 or not self.models:
             return None
         prompt = (
@@ -199,8 +215,8 @@ class Translator:
             f"Personaggio: {name}.\n"
             "Riscrivi in italiano naturale, senza inventare nulla:\n"
             "1) 'bio': un riassunto della biografia in massimo 130 parole;\n"
-            "2) 'poteri': un elenco di massimo 6 poteri o abilità, ognuno di poche parole.\n"
-            "Lascia i nomi propri e i nomi in codice come nell'originale. "
+            "2) 'poteri': un elenco di massimo 6 poteri o abilità.\n"
+            + TRANSLATION_RULES +
             'Rispondi solo con JSON: {"bio": "...", "poteri": ["..."]}.\n\n'
             f"BIOGRAFIA:\n{bio}\n\nPOTERI:\n{powers}"
         )
@@ -217,6 +233,7 @@ class Translator:
                     "bio": str(parsed.get("bio", "")).strip(),
                     "powers": [str(x).strip() for x in parsed.get("poteri", []) if str(x).strip()][:6],
                 }
+                result["v"] = PROMPT_VERSION
                 self.cache.data[digest(bio, powers)] = result
                 self.budget -= 1
                 self.done += 1
