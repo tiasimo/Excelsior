@@ -8,12 +8,12 @@ on:
     branches: [main]
     paths:
       - 'importer/**'
-      - 'traduzioni/**'
+      - 'traduzioni/fatte/**'
       - 'app/assets/themes.json'
       - '.github/workflows/data.yml'
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -53,6 +53,17 @@ jobs:
         run: python importer/import_wiki.py --out site
       - name: Prepara i lotti da tradurre
         run: python importer/export_translations.py --out site
+      - name: Copia i lotti da tradurre nel repository
+        run: |
+          rm -rf traduzioni/da_fare
+          mkdir -p traduzioni/da_fare
+          cp site/traduzioni/*.json site/traduzioni/ISTRUZIONI.txt traduzioni/da_fare/
+          git config user.name "excelsior-bot"
+          git config user.email "excelsior-bot@users.noreply.github.com"
+          git add traduzioni/da_fare
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Lotti da tradurre aggiornati"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
