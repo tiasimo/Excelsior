@@ -38,7 +38,9 @@ SECTIONS = [
     ("specie", "specie", "Specie", ["Marvel Database:Race Template", "Marvel Database:Species Template"], False),
     ("evento", "eventi", "Eventi", ["Marvel Database:Event Template"], False),
     ("realta", "realta", "Realtà", ["Marvel Database:Reality Template"], False),
-    ("autore", "autori", "Autori", ["Marvel Database:Staff Template"], False),
+    ("autore", "autori", "Autori", ["Marvel Database:Staff Template", "Marvel Database:Creator Template",
+                                    "Marvel Database:Real People Template", "Marvel Database:Real Person Template",
+                                    "Marvel Database:Person Template"], False),
 ]
 COMIC_TEMPLATES = ["Marvel Database:Comic Template"]
 

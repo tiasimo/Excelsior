@@ -22,7 +22,7 @@ FANDOM_API = "https://marvel.fandom.com/api.php"
 FANDOM_PAGE = "https://marvel.fandom.com/wiki/"
 IMAGE_PREFIX = "https://static.wikia.nocookie.net/marveldatabase/images/"
 GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-GEMINI_MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-2.5-flash-lite", "gemini-flash-lite-latest"] if m]
+GEMINI_MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-flash-lite-latest", "gemini-flash-latest"] if m]
 
 
 def http_json(url: str, headers: dict | None = None, body: dict | None = None, retries: int = 4) -> dict:
