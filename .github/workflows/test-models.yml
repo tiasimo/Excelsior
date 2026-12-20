@@ -1,0 +1,37 @@
+name: Prova GitHub Models
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/test-models.yml'
+
+permissions:
+  models: read
+  contents: read
+
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chiamata di prova con curl
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sS -i "https://models.github.ai/inference/chat/completions" \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"model":"openai/gpt-4.1-mini","messages":[{"role":"user","content":"Rispondi solo: ciao"}]}' | head -c 1500
+          echo
+          echo "---- con python urllib ----"
+          python3 - <<'PY'
+          import json, os, urllib.request
+          body = json.dumps({"model": "openai/gpt-4.1-mini", "messages": [{"role": "user", "content": "Rispondi solo: ciao"}]}).encode()
+          req = urllib.request.Request("https://models.github.ai/inference/chat/completions", data=body,
+              headers={"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"], "Content-Type": "application/json",
+                       "Accept": "application/json", "User-Agent": "ExcelsiorImporter/0.4"})
+          with urllib.request.urlopen(req, timeout=60) as r:
+              print(r.status, dict(r.headers))
+              print(r.read()[:800])
+          PY
