@@ -53,61 +53,100 @@ def pending(tr: JsonCache) -> list[dict]:
     return sorted(items.values(), key=lambda i: (1 if tr.data.get(i["k"]) else 0, -i.get("score", 0)))
 
 
+GITHUB_API = "https://models.github.ai/inference/chat/completions"
+GITHUB_MODELS = [m.strip() for m in os.environ.get(
+    "GITHUB_MODELS",
+    "openai/gpt-4.1-mini,openai/gpt-4o-mini,meta/llama-3.3-70b-instruct,mistral-ai/mistral-small-2503,openai/gpt-4.1-nano",
+).split(",") if m.strip()]
+GITHUB_BATCH = int(os.environ.get("GITHUB_BATCH", "6"))  # limite gratuito: pochi token per richiesta
+
+
+def ask_github(model: str, token: str, payload: list[dict]) -> list[dict]:
+    body = {
+        "model": model,
+        "temperature": 0.3,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": "Rispondi solo con JSON valido."},
+            {"role": "user", "content": PROMPT.replace(
+                "Rispondi solo con un array JSON: ",
+                'Rispondi solo con un oggetto JSON {"schede": [...]} dove ogni voce è ',
+            ) + json.dumps(payload, ensure_ascii=False)},
+        ],
+    }
+    data = http_json(GITHUB_API, headers={"Authorization": f"Bearer {token}"}, body=body, retries=2)
+    result = json.loads(data["choices"][0]["message"]["content"])
+    return (result.get("schede") or result.get("items") or []) if isinstance(result, dict) else result
+
+
+def ask_gemini(model: str, key: str, payload: list[dict]) -> list[dict]:
+    body = {
+        "contents": [{"parts": [{"text": PROMPT + json.dumps(payload, ensure_ascii=False)}]}],
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3},
+    }
+    data = http_json(GEMINI_API.format(model=model), headers={"x-goog-api-key": key}, body=body, retries=2)
+    result = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
+    return (result.get("schede") or result.get("items") or []) if isinstance(result, dict) else result
+
+
 def main() -> None:
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not key:
-        print("Nessuna GEMINI_API_KEY: salto la traduzione automatica")
+    github_token = os.environ.get("GITHUB_TOKEN", "").strip()
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    providers = []  # (nome, funzione, credenziale, schede per richiesta)
+    if github_token:
+        providers += [(f"GitHub {m}", lambda p, m=m: ask_github(m, github_token, p), GITHUB_BATCH) for m in GITHUB_MODELS]
+    if gemini_key:
+        providers += [(f"Gemini {m}", lambda p, m=m: ask_gemini(m, gemini_key, p), BATCH) for m in GEMINI_MODELS]
+    if not providers:
+        print("Nessuna chiave: salto la traduzione automatica")
         return
     tr = JsonCache("translations")
     load_manual(tr)
     todo = pending(tr)
     print(f"Schede da tradurre: {len(todo)}")
-    models = list(GEMINI_MODELS)
     start = time.time()
-    requests = done = 0
+    requests = done = failures = 0
+    stats: dict[str, int] = {}
     i = 0
-    while i < len(todo) and models and requests < MAX_REQUESTS and (time.time() - start) < MAX_MINUTES * 60:
-        chunk = todo[i : i + BATCH]
+    while i < len(todo) and providers and requests < MAX_REQUESTS and (time.time() - start) < MAX_MINUTES * 60:
+        name, ask, size = providers[0]
+        chunk = todo[i : i + size]
         payload = [{"k": c["k"], "nome": c["nome"], "testo": c["testo"], "poteri": c["poteri"]} for c in chunk]
-        body = {
-            "contents": [{"parts": [{"text": PROMPT + json.dumps(payload, ensure_ascii=False)}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3},
-        }
-        model = models[0]
         try:
-            data = http_json(GEMINI_API.format(model=model), headers={"x-goog-api-key": key}, body=body, retries=2)
+            result = ask(payload)
             requests += 1
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
-            result = json.loads(text)
-            if isinstance(result, dict):
-                result = result.get("schede") or result.get("items") or []
+            failures = 0
             wanted = {c["k"] for c in chunk}
-            for r in result:
-                k = r.get("k")
-                bio = str(r.get("bio", "")).strip()
+            for r in result if isinstance(result, list) else []:
+                k = r.get("k") if isinstance(r, dict) else None
+                bio = str(r.get("bio", "")).strip() if k else ""
                 if k in wanted and bio:
-                    powers = [str(p).strip() for p in (r.get("poteri") or []) if str(p).strip()][:8]
+                    powers = [str(x).strip() for x in (r.get("poteri") or []) if str(x).strip()][:8]
                     tr.data[k] = {"bio": bio, "powers": powers, "v": PROMPT_VERSION}
                     done += 1
-            i += BATCH
+                    stats[name] = stats.get(name, 0) + 1
+            i += size
         except urllib.error.HTTPError as err:
-            if err.code in (404, 429):
-                reason = "non disponibile" if err.code == 404 else "quota finita"
-                print(f"Gemini {model}: {reason}, passo al modello successivo")
-                models.pop(0)
+            if err.code in (400, 401, 403, 404, 413, 429):
+                why = {429: "quota finita", 404: "modello non trovato", 413: "richiesta troppo grande"}.get(err.code, f"errore {err.code}")
+                print(f"{name}: {why}, passo al successivo")
+                providers.pop(0)
                 continue
-            print(f"Gemini {model}: errore {err.code}, salto un gruppo")
-            i += BATCH
+            failures += 1
+            print(f"{name}: errore {err.code}")
         except Exception as err:  # noqa: BLE001
-            print(f"Gemini {model}: risposta non valida ({err}), salto un gruppo")
-            requests += 1
-            i += BATCH
-        if requests % 20 == 0:
+            failures += 1
+            print(f"{name}: risposta non valida ({str(err)[:120]})")
+        if failures >= 3:
+            print(f"{name}: troppi errori di fila, passo al successivo")
+            providers.pop(0)
+            failures = 0
+        if requests and requests % 20 == 0:
             tr.save()
             print(f"  …{done} schede tradotte con {requests} richieste")
         time.sleep(PAUSE)
     tr.save()
-    print(f"Tradotte {done} schede con {requests} richieste; in cache: {len(tr.data)}")
+    print(f"Tradotte {done} schede con {requests} richieste; per fornitore: {stats}; in cache: {len(tr.data)}")
 
 
 if __name__ == "__main__":
