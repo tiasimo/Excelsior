@@ -23,7 +23,25 @@ MAX_MINUTES = float(os.environ.get("ARGOS_MINUTES", "150"))
 MAX_BIO_CHARS = int(os.environ.get("ARGOS_MAX_CHARS", "1100"))
 
 
+def allow_trusted_checkpoints() -> None:
+    """PyTorch 2.6 carica i modelli con weights_only=True: i modelli di Stanza (usati da Argos per
+    dividere le frasi) sono in un formato vecchio. Sono file ufficiali, quindi li carichiamo come prima."""
+    os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
+    try:
+        import torch
+    except ImportError:
+        return
+    original = torch.load
+
+    def load(*args, **kwargs):
+        kwargs["weights_only"] = False
+        return original(*args, **kwargs)
+
+    torch.load = load
+
+
 def ensure_model():
+    allow_trusted_checkpoints()
     import argostranslate.package
     import argostranslate.translate
 
@@ -87,7 +105,11 @@ def main() -> None:
                 italian = translation.translate(name).strip()
                 powers.append(f"{name} ({italian.lower()})" if italian and italian.lower() != name.lower() else name)
         except Exception as err:  # noqa: BLE001
-            print(f"Argos: errore su {item.get('nome')}: {err}")
+            errors = locals().get("errors", 0) + 1
+            print(f"Argos: errore su {item.get('nome')}: {str(err)[:200]}")
+            if errors >= 20 and done == 0:
+                print("Argos: troppi errori, mi fermo")
+                break
             continue
         if not bio and not powers:
             continue
