@@ -45,6 +45,20 @@ jobs:
           MODELS_TOKEN: ${{ secrets.MODELS_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python importer/translate.py
+      - name: Recupera il traduttore offline (Argos)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/argos-translate
+            ~/.cache/pip
+            ~/stanza_resources
+          key: argos-en-it-v1
+      - name: Installa Argos Translate
+        run: pip install --quiet argostranslate
+      - name: Traduci offline le schede rimaste (Argos)
+        env:
+          ARGOS_MINUTES: '150'
+        run: python importer/argos_translate.py
       - name: Importa film e serie da TMDB
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
