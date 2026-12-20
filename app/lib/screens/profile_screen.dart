@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../models.dart';
@@ -30,6 +31,8 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        const UpdateCard(),
         if (state.progress != null) ...[
           const SizedBox(height: 24),
           _ProgressPanel(info: state.progress!),
@@ -257,6 +260,65 @@ class _Bar extends StatelessWidget {
       child: FractionallySizedBox(
         widthFactor: ratio.clamp(0.0, 1.0),
         child: Container(color: p.primary),
+      ),
+    );
+  }
+}
+
+Future<void> openApkDownload(BuildContext context, String url) async {
+  final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Non riesco ad aprire il browser')));
+  }
+}
+
+/// Versione installata e pulsante "Cerca aggiornamenti".
+class UpdateCard extends StatelessWidget {
+  const UpdateCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final p = Ink616.of(context).palette;
+    final release = state.latestRelease;
+    final version = state.installedVersion.isEmpty ? '' : '${state.installedVersion} (${state.installedBuild})';
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('AGGIORNAMENTI', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1, color: p.muted)),
+          const SizedBox(height: 6),
+          if (version.isNotEmpty) Text('Versione installata: $version', style: const TextStyle(fontSize: 13.5)),
+          const SizedBox(height: 6),
+          if (state.updateAvailable && release != null) ...[
+            Text('Nuova versione disponibile: ${release.name} (${release.build})',
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: p.primary)),
+            if (release.notes.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(release.notes, maxLines: 4, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: p.muted)),
+              ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46), shape: const RoundedRectangleBorder()),
+              onPressed: () => openApkDownload(context, release.apkUrl),
+              icon: const Icon(Icons.download),
+              label: const Text('Scarica e installa', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ] else if (state.updateError != null)
+            Text(state.updateError!, style: TextStyle(fontSize: 12.5, color: p.muted))
+          else if (release != null)
+            Text('Hai già l\'ultima versione.', style: TextStyle(fontSize: 12.5, color: p.muted)),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: state.checkingUpdate ? null : state.checkForUpdate,
+            icon: state.checkingUpdate
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.system_update),
+            label: const Text('Cerca aggiornamenti'),
+          ),
+        ],
       ),
     );
   }

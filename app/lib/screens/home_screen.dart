@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'profile_screen.dart';
 import 'work_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -57,6 +58,26 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
+          if (state.updateAvailable && state.latestRelease != null) ...[
+            InkWell(
+              onTap: () => openApkDownload(context, state.latestRelease!.apkUrl),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                color: p.primary,
+                child: Row(
+                  children: [
+                    Icon(Icons.system_update, color: p.onPrimary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text('Nuova versione ${state.latestRelease!.name}: tocca per scaricarla',
+                          style: TextStyle(color: p.onPrimary, fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           if (state.loading && state.works.isEmpty)
             const Padding(
               padding: EdgeInsets.all(32),

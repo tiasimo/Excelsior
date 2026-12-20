@@ -690,3 +690,32 @@ class ProgressInfo {
         updated: _parseDate(json['generated'])?.toLocal(),
       );
 }
+
+/// Una versione dell'app pubblicata come release su GitHub.
+class AppRelease {
+  const AppRelease({required this.name, required this.build, required this.apkUrl, required this.notes});
+
+  final String name;
+  final int build;
+  final String apkUrl;
+  final String notes;
+
+  /// Tag del tipo "v0.4.0-1057".
+  static AppRelease? fromJson(Map<String, dynamic> json) {
+    final tag = (json['tag_name'] as String?) ?? '';
+    final match = RegExp(r'^v(.+)-(\d+)$').firstMatch(tag);
+    if (match == null) return null;
+    String? url;
+    for (final a in (json['assets'] as List<dynamic>? ?? const [])) {
+      final name = (a as Map<String, dynamic>)['name'] as String? ?? '';
+      if (name.endsWith('.apk')) url = a['browser_download_url'] as String?;
+    }
+    if (url == null) return null;
+    return AppRelease(
+      name: match.group(1)!,
+      build: int.parse(match.group(2)!),
+      apkUrl: url,
+      notes: (json['body'] as String?) ?? '',
+    );
+  }
+}

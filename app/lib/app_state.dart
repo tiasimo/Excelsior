@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,6 +47,43 @@ class AppState extends ChangeNotifier {
   final Map<String, List<EntrySummary>> _sectionIndex = {};
   List<SeriesSummary>? _series;
   ProgressInfo? progress;
+
+  // ---------- Aggiornamenti dell'app ----------
+
+  String installedVersion = '';
+  int installedBuild = 0;
+  AppRelease? latestRelease;
+  bool checkingUpdate = false;
+  String? updateError;
+
+  bool get updateAvailable => latestRelease != null && latestRelease!.build > installedBuild;
+
+  Future<void> checkForUpdate() async {
+    checkingUpdate = true;
+    updateError = null;
+    notifyListeners();
+    try {
+      if (installedBuild == 0) {
+        final info = await PackageInfo.fromPlatform();
+        installedVersion = info.version;
+        installedBuild = int.tryParse(info.buildNumber) ?? 0;
+      }
+      final res = await http.get(
+        Uri.parse(releasesApi),
+        headers: const {'Accept': 'application/vnd.github+json'},
+      ).timeout(const Duration(seconds: 20));
+      if (res.statusCode == 200) {
+        latestRelease = AppRelease.fromJson(jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>);
+      } else {
+        updateError = 'GitHub ha risposto ${res.statusCode}';
+      }
+    } catch (e) {
+      updateError = 'Controllo non riuscito: controlla la connessione';
+    } finally {
+      checkingUpdate = false;
+      notifyListeners();
+    }
+  }
   Map<String, Work> _byId = const {};
   bool loading = true;
   String? error;
@@ -233,6 +271,7 @@ class AppState extends ChangeNotifier {
   Future<void> load() async {
     _applyThemes(await rootBundle.loadString('assets/themes.json'));
     notifyListeners();
+    checkForUpdate();
     await refresh();
   }
 

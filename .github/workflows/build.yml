@@ -8,6 +8,9 @@ on:
       - 'app/**'
       - '.github/workflows/build.yml'
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -26,18 +29,59 @@ jobs:
           cache: true
       - name: Genera le cartelle Android mancanti
         run: flutter create --org it.tiasimo --project-name excelsior --platforms android .
-      - name: Permesso internet e nome dell'app
+      - name: Permessi, nome dell'app e apertura dei link
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
           grep -q 'android.permission.INTERNET' "$MANIFEST" || \
             sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$MANIFEST"
           sed -i 's#android:label="excelsior"#android:label="Excelsior"#' "$MANIFEST"
-          grep -n 'INTERNET\|android:label' "$MANIFEST"
+          grep -q 'android.intent.action.VIEW' "$MANIFEST" || \
+            sed -i 's#</manifest>#    <queries>\n        <intent>\n            <action android:name="android.intent.action.VIEW"/>\n            <data android:scheme="https"/>\n        </intent>\n    </queries>\n</manifest>#' "$MANIFEST"
+          grep -n 'INTERNET\|android:label\|queries' "$MANIFEST"
+      - name: Versione
+        id: ver
+        run: |
+          NAME=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          NUM=$((1000 + ${{ github.run_number }}))
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "num=$NUM" >> "$GITHUB_OUTPUT"
+          echo "Versione $NAME ($NUM)"
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
-      - run: flutter build apk --release
+      - run: flutter build apk --release --build-name=${{ steps.ver.outputs.name }} --build-number=${{ steps.ver.outputs.num }}
+      - name: Firma con la chiave fissa
+        id: sign
+        env:
+          KEYSTORE: ${{ secrets.EXCELSIOR_KEYSTORE }}
+        run: |
+          OUT=build/app/outputs/flutter-apk
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning::Manca il secret EXCELSIOR_KEYSTORE: l'APK resta firmato con la chiave di prova"
+            cp $OUT/app-release.apk $OUT/excelsior.apk
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$KEYSTORE" | base64 -d > /tmp/excelsior.jks
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$TOOLS/zipalign" -f -p 4 $OUT/app-release.apk /tmp/aligned.apk
+          "$TOOLS/apksigner" sign --ks /tmp/excelsior.jks --ks-key-alias excelsior \
+            --ks-pass pass:excelsior616 --key-pass pass:excelsior616 \
+            --out $OUT/excelsior.apk /tmp/aligned.apk
+          "$TOOLS/apksigner" verify --print-certs $OUT/excelsior.apk | head -3
+          echo "signed=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: excelsior-apk
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          path: app/build/app/outputs/flutter-apk/excelsior.apk
+      - name: Pubblica la release (per "Cerca aggiornamenti")
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ github.event.head_commit.message }}
+        run: |
+          TAG="v${{ steps.ver.outputs.name }}-${{ steps.ver.outputs.num }}"
+          gh release create "$TAG" build/app/outputs/flutter-apk/excelsior.apk \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" \
+            --title "Excelsior ${{ steps.ver.outputs.name }} (${{ steps.ver.outputs.num }})" \
+            --notes "${NOTES:-Nuova versione}" --latest
