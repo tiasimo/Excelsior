@@ -110,7 +110,7 @@ def ask_gemini(model: str, key: str, payload: list[dict]) -> list[dict]:
 
 
 def main() -> None:
-    github_token = os.environ.get("GITHUB_TOKEN", "").strip()
+    github_token = (os.environ.get("MODELS_TOKEN", "").strip() or os.environ.get("GITHUB_TOKEN", "").strip())
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     providers = []  # (nome, funzione, credenziale, schede per richiesta)
     if github_token:
@@ -157,6 +157,12 @@ def main() -> None:
         except Exception as err:  # noqa: BLE001
             failures += 1
             print(f"{name}: risposta non valida ({str(err)[:200]})")
+            if "non JSON: b'OK" in str(err) and name.startswith("GitHub"):
+                print("GitHub Models risponde solo «OK»: con il token del workflow non funziona. "
+                      "Serve un token personale nel secret MODELS_TOKEN. Salto GitHub Models.")
+                providers = [p for p in providers if not p[0].startswith("GitHub")]
+                failures = 0
+                continue
         if failures >= 3:
             print(f"{name}: troppi errori di fila, passo al successivo")
             providers.pop(0)
