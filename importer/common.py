@@ -34,7 +34,11 @@ def http_json(url: str, headers: dict | None = None, body: dict | None = None, r
     for attempt in range(retries):
         try:
             with urllib.request.urlopen(req, timeout=90) as resp:
-                return json.load(resp)
+                raw = resp.read()
+                try:
+                    return json.loads(raw)
+                except json.JSONDecodeError:
+                    raise ValueError(f"risposta HTTP {resp.status} non JSON: {raw[:150]!r}") from None
         except urllib.error.HTTPError as err:
             last = err
             if err.code in (500, 502, 503, 504) or (err.code == 429 and "generativelanguage" not in url):

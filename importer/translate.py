@@ -53,6 +53,26 @@ def pending(tr: JsonCache) -> list[dict]:
     return sorted(items.values(), key=lambda i: (1 if tr.data.get(i["k"]) else 0, -i.get("score", 0)))
 
 
+def loose_json(text: str):
+    """Legge JSON anche se il modello lo racchiude in ```json ... ``` o aggiunge testo intorno."""
+    t = (text or "").strip()
+    if t.startswith("```"):
+        t = t.split("\n", 1)[1] if "\n" in t else ""
+        t = t.rsplit("```", 1)[0]
+    try:
+        return json.loads(t)
+    except json.JSONDecodeError:
+        starts = [i for i in (t.find("{"), t.find("[")) if i >= 0]
+        if not starts:
+            raise ValueError(f"nessun JSON nella risposta: {t[:150]!r}")
+        start = min(starts)
+        end = max(t.rfind("}"), t.rfind("]"))
+        try:
+            return json.loads(t[start : end + 1])
+        except json.JSONDecodeError:
+            raise ValueError(f"JSON non valido: {t[:150]!r}") from None
+
+
 GITHUB_API = "https://models.github.ai/inference/chat/completions"
 GITHUB_MODELS = [m.strip() for m in os.environ.get(
     "GITHUB_MODELS",
@@ -75,7 +95,7 @@ def ask_github(model: str, token: str, payload: list[dict]) -> list[dict]:
         ],
     }
     data = http_json(GITHUB_API, headers={"Authorization": f"Bearer {token}"}, body=body, retries=2)
-    result = json.loads(data["choices"][0]["message"]["content"])
+    result = loose_json(data["choices"][0]["message"].get("content") or "")
     return (result.get("schede") or result.get("items") or []) if isinstance(result, dict) else result
 
 
@@ -85,7 +105,7 @@ def ask_gemini(model: str, key: str, payload: list[dict]) -> list[dict]:
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3},
     }
     data = http_json(GEMINI_API.format(model=model), headers={"x-goog-api-key": key}, body=body, retries=2)
-    result = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
+    result = loose_json(data["candidates"][0]["content"]["parts"][0]["text"])
     return (result.get("schede") or result.get("items") or []) if isinstance(result, dict) else result
 
 
@@ -136,7 +156,7 @@ def main() -> None:
             print(f"{name}: errore {err.code}")
         except Exception as err:  # noqa: BLE001
             failures += 1
-            print(f"{name}: risposta non valida ({str(err)[:120]})")
+            print(f"{name}: risposta non valida ({str(err)[:200]})")
         if failures >= 3:
             print(f"{name}: troppi errori di fila, passo al successivo")
             providers.pop(0)
