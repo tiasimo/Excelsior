@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'links.dart';
 import 'lists.dart';
 
 const _sectionIcons = {
@@ -30,6 +31,7 @@ class ExploreScreen extends StatelessWidget {
       _Tile('PERSONAGGI', '${state.characters.length} schede', Icons.person, () => openCharacters(context), big: true),
       _Tile('FILM E SERIE', '${state.works.length} titoli', Icons.movie_outlined, () => openWorks(context)),
       _Tile('ALBI', 'Testate e numeri', Icons.menu_book, () => openSeriesList(context)),
+      _Tile('COME SONO COLLEGATI?', 'Trova il legame tra due personaggi', Icons.hub_outlined, () => openConnect(context)),
       for (final SectionInfo s in state.sections)
         _Tile(s.label.toUpperCase(), '${s.count} schede', _sectionIcons[s.key] ?? Icons.article_outlined,
             () => openSection(context, s)),

@@ -293,3 +293,23 @@ class _WorksScreenState extends State<WorksScreen> {
     );
   }
 }
+
+/// Apre l'elenco dei personaggi e restituisce quello scelto.
+Future<CharacterSummary?> pickCharacter(BuildContext context) {
+  final state = AppScope.of(context);
+  return Navigator.of(context).push<CharacterSummary>(MaterialPageRoute(
+    builder: (_) => SearchListScreen<CharacterSummary>(
+      title: 'Scegli un personaggio',
+      hint: 'Cerca per nome o alias…',
+      load: () async => state.characters,
+      matches: (c, q) => c.display.toLowerCase().contains(q) || c.name.toLowerCase().contains(q),
+      tile: (context, c) => _imageTile(
+        context,
+        image: c.image,
+        title: c.displayName,
+        subtitle: c.name,
+        onTap: () => Navigator.of(context).pop(c),
+      ),
+    ),
+  ));
+}

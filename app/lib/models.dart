@@ -719,3 +719,107 @@ class AppRelease {
     );
   }
 }
+
+/// Un collegamento verso un'altra scheda (personaggio, team o luogo).
+class RelLink {
+  const RelLink({required this.id, required this.label, this.image, this.count = 0});
+
+  final String id;
+  final String label;
+  final String? image;
+  final int count;
+}
+
+/// Collegamenti di un personaggio, calcolati dall'importatore.
+class Relations {
+  const Relations({
+    this.teams = const [],
+    this.places = const [],
+    this.often = const [],
+    this.mates = const [],
+  });
+
+  final List<RelLink> teams;
+  final List<RelLink> places;
+  final List<RelLink> often;
+  final List<RelLink> mates;
+
+  static const empty = Relations();
+
+  bool get isEmpty => teams.isEmpty && places.isEmpty && often.isEmpty && mates.isEmpty;
+
+  factory Relations.fromJson(Map<String, dynamic> json) {
+    final base = (json['image_base'] as String?) ?? '';
+    List<RelLink> read(String key, {int image = -1, int count = -1}) => [
+          for (final x in (json[key] as List<dynamic>? ?? const []))
+            if (x is List && x.length >= 2)
+              RelLink(
+                id: '${x[0]}',
+                label: '${x[1]}',
+                image: image >= 0 && x.length > image ? fandomImage(base, '${x[image] ?? ''}', width: 200) : null,
+                count: count >= 0 && x.length > count ? (x[count] as num?)?.toInt() ?? 0 : 0,
+              ),
+        ];
+    return Relations(
+      teams: read('team', image: 2),
+      places: read('luoghi'),
+      often: read('spesso', image: 2, count: 3),
+      mates: read('squadra', image: 2),
+    );
+  }
+}
+
+/// Grafo compatto personaggi + team usato da "Come sono collegati?".
+class LinkGraph {
+  LinkGraph(this.ids, this.labels, this.kinds, this.adj) : _pos = {for (var i = 0; i < ids.length; i++) ids[i]: i};
+
+  final List<String> ids;
+  final List<String> labels;
+  final List<int> kinds; // 0 personaggio, 1 team
+  final List<List<int>> adj;
+  final Map<String, int> _pos;
+
+  bool contains(String id) => _pos.containsKey(id);
+
+  factory LinkGraph.fromJson(Map<String, dynamic> json) {
+    final nodes = json['nodes'] as List<dynamic>? ?? const [];
+    final adj = json['adj'] as List<dynamic>? ?? const [];
+    return LinkGraph(
+      [for (final n in nodes) '${(n as List)[0]}'],
+      [for (final n in nodes) '${(n as List)[1]}'],
+      [for (final n in nodes) ((n as List)[2] as num).toInt()],
+      [for (final a in adj) [for (final x in a as List) (x as num).toInt()]],
+    );
+  }
+
+  /// Percorso piu' breve tra due nodi (ricerca in ampiezza); null se non c'e'.
+  List<int>? path(String from, String to) {
+    final a = _pos[from], b = _pos[to];
+    if (a == null || b == null) return null;
+    if (a == b) return [a];
+    final prev = List<int>.filled(ids.length, -1);
+    prev[a] = a;
+    var frontier = [a];
+    while (frontier.isNotEmpty) {
+      final next = <int>[];
+      for (final n in frontier) {
+        for (final m in adj[n]) {
+          if (prev[m] != -1) continue;
+          prev[m] = n;
+          if (m == b) {
+            final out = [b];
+            var cur = b;
+            while (cur != a) {
+              cur = prev[cur];
+              out.add(cur);
+            }
+            return out.reversed.toList();
+          }
+          next.add(m);
+        }
+      }
+      frontier = next;
+    }
+    return null;
+  }
+}

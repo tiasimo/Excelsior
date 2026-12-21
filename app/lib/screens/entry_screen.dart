@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'links.dart';
 
 void openEntry(BuildContext context, String folder, String id) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EntryScreen(folder: folder, id: id)));
@@ -99,6 +100,7 @@ class _EntryScreenState extends State<EntryScreen> {
                 else
                   Text(e.powersEn, style: TextStyle(fontSize: 14, height: 1.5, color: p.text)),
               ],
+              if (widget.folder == 'team') TeamMembersSection(teamId: widget.id),
               const SizedBox(height: 24),
               Text('Testo e immagine: Marvel Database (Fandom), testi CC BY-SA · ${e.page}',
                   style: TextStyle(fontSize: 11, color: p.muted)),

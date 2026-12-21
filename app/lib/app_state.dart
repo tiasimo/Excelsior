@@ -256,6 +256,33 @@ class AppState extends ChangeNotifier {
     ];
   }
 
+  final Map<String, Future<Relations>> _relations = {};
+  Future<LinkGraph?>? _graph;
+
+  Future<Relations> relations(String characterId) => _relations[characterId] ??= () async {
+        final json = await _json('characters/rel/${shardOf(characterId)}/$characterId.json');
+        return json == null ? Relations.empty : Relations.fromJson(json);
+      }();
+
+  Future<List<RelLink>> teamMembers(String teamId) async {
+    final json = await _json('wiki/team-membri/${shardOf(teamId)}/$teamId.json');
+    if (json == null) return const [];
+    final base = (json['image_base'] as String?) ?? '';
+    return [
+      for (final x in (json['membri'] as List<dynamic>? ?? const []))
+        if (x is List && x.length >= 3)
+          RelLink(id: '${x[0]}', label: '${x[1]}', image: fandomImage(base, '${x[2] ?? ''}', width: 200)),
+    ];
+  }
+
+  /// Grafo dei collegamenti (qualche MB): scaricato solo quando serve, poi resta sul telefono.
+  Future<LinkGraph?> graph() => _graph ??= () async {
+        final json = await _json('characters/grafo.json');
+        final g = json == null ? null : LinkGraph.fromJson(json);
+        if (g == null) _graph = null;
+        return g;
+      }();
+
   CharacterSummary? characterById(String id) => _charById[id];
 
   Future<CharacterDetail?> character(String id) async {

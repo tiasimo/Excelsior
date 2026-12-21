@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'comics_screen.dart';
+import 'links.dart';
 import 'work_screen.dart';
 
 void openCharacter(BuildContext context, String id) {
@@ -149,6 +150,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
               onTap: () => openWork(context, a.workId),
             ),
         ],
+        LinksSection(characterId: c.id, name: c.alias.isNotEmpty ? c.alias : c.name),
         _ComicsSection(characterId: c.id),
         const SizedBox(height: 24),
         Text(
@@ -221,8 +223,14 @@ class _CharacterScreenState extends State<CharacterScreen> {
           ),
         )
       else ...[
-        Text(bio.isEmpty ? 'Biografia non ancora disponibile.' : bio,
-            style: TextStyle(fontSize: 14, height: 1.55, color: p.text)),
+        if (bio.isEmpty)
+          Text('Biografia non ancora disponibile.', style: TextStyle(fontSize: 14, color: p.muted))
+        else
+          LinkedText(
+            text: bio,
+            characterId: widget.characterId,
+            style: TextStyle(fontSize: 14, height: 1.55, color: p.text),
+          ),
         if (v.bioIt.isEmpty && v.bioEn.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
