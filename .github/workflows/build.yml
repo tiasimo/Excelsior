@@ -74,14 +74,27 @@ jobs:
         with:
           name: excelsior-apk
           path: app/build/app/outputs/flutter-apk/excelsior.apk
-      - name: Pubblica la release (per "Cerca aggiornamenti")
+      - name: Pubblica l'APK sul ramo apk (per "Cerca aggiornamenti")
         if: steps.sign.outputs.signed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ github.event.head_commit.message }}
+          NAME: ${{ steps.ver.outputs.name }}
+          NUM: ${{ steps.ver.outputs.num }}
+          REPO: ${{ github.repository }}
         run: |
-          TAG="v${{ steps.ver.outputs.name }}-${{ steps.ver.outputs.num }}"
-          gh release create "$TAG" build/app/outputs/flutter-apk/excelsior.apk \
-            --repo "${{ github.repository }}" --target "${{ github.sha }}" \
-            --title "Excelsior ${{ steps.ver.outputs.name }} (${{ steps.ver.outputs.num }})" \
-            --notes "${NOTES:-Nuova versione}" --latest
+          mkdir -p /tmp/pub && cp build/app/outputs/flutter-apk/excelsior.apk /tmp/pub/
+          python3 - <<'PY'
+          import json, os
+          url = f"https://raw.githubusercontent.com/{os.environ['REPO']}/apk/excelsior.apk"
+          json.dump({
+              "tag_name": f"v{os.environ['NAME']}-{os.environ['NUM']}",
+              "body": os.environ.get("NOTES") or "Nuova versione",
+              "assets": [{"name": "excelsior.apk", "browser_download_url": url}],
+          }, open("/tmp/pub/versione.json", "w"), ensure_ascii=False)
+          PY
+          cd /tmp/pub
+          git init -q -b apk
+          git add .
+          git -c user.name=excelsior-bot -c user.email=excelsior-bot@users.noreply.github.com commit -qm "APK $NAME ($NUM)"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" apk

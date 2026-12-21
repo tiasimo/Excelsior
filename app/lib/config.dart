@@ -8,4 +8,5 @@ const String tmdbImageBase = 'https://image.tmdb.org/t/p';
 const int spoilerWindowDays = 30;
 
 /// Release dell'app su GitHub, per "Cerca aggiornamenti".
-const String releasesApi = 'https://api.github.com/repos/tiasimo/Excelsior/releases/latest';
+/// Descrizione dell'ultima APK firmata, pubblicata dal workflow sul ramo "apk".
+const String releasesApi = 'https://raw.githubusercontent.com/tiasimo/Excelsior/apk/versione.json';
