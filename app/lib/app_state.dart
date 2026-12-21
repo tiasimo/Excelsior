@@ -195,6 +195,14 @@ class AppState extends ChangeNotifier {
 
   bool isSeen(String workId) => seen.contains(workId);
 
+  /// Segna (o toglie) come visti piu' titoli insieme.
+  Future<void> setSeenMany(Iterable<String> ids, bool value) async {
+    final current = seen;
+    value ? current.addAll(ids) : current.removeAll(ids);
+    await _prefs.setStringList('seen', current.toList());
+    notifyListeners();
+  }
+
   Future<void> toggleSeen(String workId) async {
     final current = seen;
     if (!current.remove(workId)) current.add(workId);

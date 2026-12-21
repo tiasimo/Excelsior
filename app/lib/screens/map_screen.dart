@@ -18,6 +18,25 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
   Future<List<MapNode>>? _future;
   int _filter = 0; // 0 tutto, 1 infinito, 2 multiverso, 3 solo visti
+  bool _selecting = false;
+  final Set<String> _selected = {};
+
+  void _toggle(String id) => setState(() => _selected.contains(id) ? _selected.remove(id) : _selected.add(id));
+
+  void _close() => setState(() {
+        _selecting = false;
+        _selected.clear();
+      });
+
+  Future<void> _apply(AppState state, bool value) async {
+    final n = _selected.length;
+    await state.setSeenMany(_selected, value);
+    if (!mounted) return;
+    _close();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(value ? '$n titoli segnati come visti' : '$n titoli tolti dai visti')),
+    );
+  }
 
   @override
   void didChangeDependencies() {
@@ -45,7 +64,7 @@ class _MapScreenState extends State<MapScreen> {
             _ => true,
           };
         }).toList();
-        return RefreshIndicator(
+        final list = RefreshIndicator(
           onRefresh: () async {
             await state.refresh();
             if (mounted) setState(() => _future = state.mapNodes());
@@ -58,7 +77,12 @@ class _MapScreenState extends State<MapScreen> {
                 subtitle: all.isEmpty
                     ? 'Come si collegano film e serie'
                     : 'MCU · $seenCount su ${released.length} visti',
-                trailing: GlassButton(icon: Icons.forum_outlined, onTap: () => openAsk(context), size: 60),
+                trailing: GlassButton(
+                  icon: _selecting ? Icons.close : Icons.checklist,
+                  label: _selecting ? null : 'Seleziona',
+                  onTap: () => _selecting ? _close() : setState(() => _selecting = true),
+                  size: 56,
+                ),
               ),
               PillChips(
                 labels: const ['Tutto', 'Saga dell\'Infinito', 'Saga del Multiverso', 'Solo visti'],
@@ -90,24 +114,74 @@ class _MapScreenState extends State<MapScreen> {
                 for (var i = 0; i < shown.length; i++) ...[
                   if (i == 0 || shown[i - 1].saga != shown[i].saga)
                     SectionTitle(shown[i].saga == 'infinito' ? 'Saga dell\'Infinito' : 'Saga del Multiverso'),
-                  _TimelineNode(node: shown[i], byId: byId, seen: seen, last: i == shown.length - 1),
+                  _TimelineNode(
+                    node: shown[i],
+                    byId: byId,
+                    seen: seen,
+                    last: i == shown.length - 1,
+                    selecting: _selecting,
+                    selected: _selected.contains(shown[i].id),
+                    onSelect: () {
+                      if (!_selecting) setState(() => _selecting = true);
+                      _toggle(shown[i].id);
+                    },
+                  ),
                 ],
+                if (_selecting) const SizedBox(height: 130),
               ],
             ],
           ),
         );
+        return Stack(children: [
+          list,
+          if (_selecting)
+            Positioned(
+              left: 14,
+              right: 14,
+              bottom: 104,
+              child: SelectionBar(
+                count: _selected.length,
+                onClose: _close,
+                onSeen: () => _apply(state, true),
+                onUnseen: () => _apply(state, false),
+                extraLabel: 'Anche i precedenti',
+                onExtra: () {
+                  // tutto cio' che e' uscito prima dell'ultimo titolo scelto
+                  final dates = [for (final n in all) if (_selected.contains(n.id) && n.date != null) n.date!];
+                  if (dates.isEmpty) return;
+                  final last = dates.reduce((a, b) => a.isAfter(b) ? a : b);
+                  setState(() {
+                    for (final n in all) {
+                      if (n.released && n.date != null && !n.date!.isAfter(last)) _selected.add(n.id);
+                    }
+                  });
+                },
+              ),
+            ),
+        ]);
       },
     );
   }
 }
 
 class _TimelineNode extends StatelessWidget {
-  const _TimelineNode({required this.node, required this.byId, required this.seen, required this.last});
+  const _TimelineNode({
+    required this.node,
+    required this.byId,
+    required this.seen,
+    required this.last,
+    required this.selecting,
+    required this.selected,
+    required this.onSelect,
+  });
 
   final MapNode node;
   final Map<String, MapNode> byId;
   final Set<String> seen;
   final bool last;
+  final bool selecting;
+  final bool selected;
+  final VoidCallback onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -141,15 +215,22 @@ class _TimelineNode extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(right: 20, bottom: 12),
               child: Material(
-                color: isSeen ? glass(p, context) : Colors.transparent,
+                color: selected
+                    ? p.primary.withValues(alpha: 0.18)
+                    : (isSeen ? glass(p, context) : Colors.transparent),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
-                  side: isSeen ? BorderSide.none : BorderSide(color: p.muted.withValues(alpha: 0.35), width: 1.2),
+                  side: selected
+                      ? BorderSide(color: p.primary, width: 2)
+                      : (isSeen ? BorderSide.none : BorderSide(color: p.muted.withValues(alpha: 0.35), width: 1.2)),
                 ),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(20),
-                  onTap: () => Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => MapNodeScreen(nodeId: node.id))),
+                  onLongPress: node.released ? onSelect : null,
+                  onTap: selecting
+                      ? (node.released ? onSelect : null)
+                      : () => Navigator.of(context)
+                          .push(MaterialPageRoute<void>(builder: (_) => MapNodeScreen(nodeId: node.id))),
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -173,11 +254,15 @@ class _TimelineNode extends StatelessWidget {
                               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: isSeen ? p.primary : p.muted),
                             ),
                             const Spacer(),
-                            Icon(
-                              future ? Icons.schedule : (isSeen ? Icons.check_circle : Icons.lock_outline),
-                              size: 16,
-                              color: isSeen ? p.primary : p.muted,
-                            ),
+                            if (selecting && node.released)
+                              Icon(selected ? Icons.check_box : Icons.check_box_outline_blank,
+                                  size: 20, color: selected ? p.primary : p.muted)
+                            else
+                              Icon(
+                                future ? Icons.schedule : (isSeen ? Icons.check_circle : Icons.lock_outline),
+                                size: 16,
+                                color: isSeen ? p.primary : p.muted,
+                              ),
                           ]),
                           const SizedBox(height: 2),
                           Text(node.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),

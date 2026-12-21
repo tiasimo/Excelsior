@@ -508,3 +508,65 @@ class SectionTitle extends StatelessWidget {
     );
   }
 }
+
+/// Barra delle azioni in modalità selezione: quanti scelti, segna visti / non visti, chiudi.
+class SelectionBar extends StatelessWidget {
+  const SelectionBar({
+    super.key,
+    required this.count,
+    required this.onSeen,
+    required this.onUnseen,
+    required this.onClose,
+    this.extraLabel,
+    this.onExtra,
+  });
+
+  final int count;
+  final VoidCallback onSeen;
+  final VoidCallback onUnseen;
+  final VoidCallback onClose;
+  final String? extraLabel;
+  final VoidCallback? onExtra;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Ink616.of(context).palette;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: dark ? const Color(0xFF26262C) : Colors.white,
+      elevation: 12,
+      borderRadius: BorderRadius.circular(28),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            IconButton(tooltip: 'Chiudi la selezione', onPressed: onClose, icon: const Icon(Icons.close)),
+            Expanded(
+              child: Text(count == 0 ? 'Tocca i titoli da scegliere' : '$count scelti',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: p.text)),
+            ),
+            if (extraLabel != null && count > 0)
+              TextButton(onPressed: onExtra, child: Text(extraLabel!)),
+          ]),
+          Row(children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: count == 0 ? null : onSeen,
+                icon: const Icon(Icons.check),
+                label: const Text('Visti'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: count == 0 ? null : onUnseen,
+                icon: const Icon(Icons.remove_done),
+                label: const Text('Non visti'),
+              ),
+            ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}

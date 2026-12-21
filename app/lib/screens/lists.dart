@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
+import '../ui.dart';
 import 'character_screen.dart';
 import 'comics_screen.dart';
 import 'entry_screen.dart';
@@ -207,6 +208,23 @@ class _WorksScreenState extends State<WorksScreen> {
   _Filter _filter = _Filter.tutti;
   bool _onlyMcu = false;
   String _query = '';
+  bool _selecting = false;
+  final Set<String> _selected = {};
+
+  void _close() => setState(() {
+        _selecting = false;
+        _selected.clear();
+      });
+
+  Future<void> _apply(AppState state, bool value) async {
+    final n = _selected.length;
+    await state.setSeenMany(_selected, value);
+    if (!mounted) return;
+    _close();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(value ? '$n titoli segnati come visti' : '$n titoli tolti dai visti')),
+    );
+  }
 
   bool _matches(Work w) {
     if (_onlyMcu && !w.mcu) return false;
@@ -230,9 +248,26 @@ class _WorksScreenState extends State<WorksScreen> {
     final state = AppScope.of(context);
     final p = Ink616.of(context).palette;
     final results = state.works.where(_matches).toList().reversed.toList();
+    final seen = state.seen;
     return Scaffold(
-      appBar: AppBar(title: const Text('FILM E SERIE')),
-      body: CustomScrollView(
+      appBar: AppBar(
+        title: Text(_selecting ? 'SELEZIONA' : 'FILM E SERIE'),
+        actions: [
+          if (_selecting)
+            TextButton(
+              onPressed: () => setState(() => _selected.addAll(results.map((w) => w.id))),
+              child: const Text('Tutti'),
+            )
+          else
+            IconButton(
+              tooltip: 'Seleziona più titoli',
+              icon: const Icon(Icons.checklist),
+              onPressed: () => setState(() => _selecting = true),
+            ),
+        ],
+      ),
+      body: Stack(children: [
+        CustomScrollView(
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
@@ -266,7 +301,7 @@ class _WorksScreenState extends State<WorksScreen> {
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+            padding: EdgeInsets.fromLTRB(18, 4, 18, _selecting ? 150 : 24),
             sliver: SliverGrid.builder(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
@@ -277,19 +312,68 @@ class _WorksScreenState extends State<WorksScreen> {
               itemCount: results.length,
               itemBuilder: (context, i) {
                 final w = results[i];
-                return _imageTile(
-                  context,
-                  image: w.posterUrl('w185'),
-                  title: w.title,
-                  subtitle: w.year ?? '',
-                  aspect: 2 / 3,
-                  onTap: () => openWork(context, w.id),
+                final picked = _selected.contains(w.id);
+                void toggle() => setState(() {
+                      _selecting = true;
+                      picked ? _selected.remove(w.id) : _selected.add(w.id);
+                    });
+                return GestureDetector(
+                  onLongPress: toggle,
+                  child: Stack(children: [
+                    Positioned.fill(
+                      child: _imageTile(
+                        context,
+                        image: w.posterUrl('w185'),
+                        title: w.title,
+                        subtitle: w.year ?? '',
+                        aspect: 2 / 3,
+                        onTap: _selecting ? toggle : () => openWork(context, w.id),
+                      ),
+                    ),
+                    if (_selecting || seen.contains(w.id))
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: IgnorePointer(
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: picked || (!_selecting && seen.contains(w.id))
+                                  ? p.primary
+                                  : Colors.black.withValues(alpha: 0.45),
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                            child: picked || (!_selecting && seen.contains(w.id))
+                                ? Icon(Icons.check, size: 15, color: p.onPrimary)
+                                : null,
+                          ),
+                        ),
+                      ),
+                  ]),
                 );
               },
             ),
           ),
         ],
       ),
+        if (_selecting)
+          Positioned(
+            left: 14,
+            right: 14,
+            bottom: 16,
+            child: SafeArea(
+              top: false,
+              child: SelectionBar(
+                count: _selected.length,
+                onClose: _close,
+                onSeen: () => _apply(state, true),
+                onUnseen: () => _apply(state, false),
+              ),
+            ),
+          ),
+      ]),
     );
   }
 }
