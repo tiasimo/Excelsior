@@ -52,8 +52,7 @@ class DeepButton extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: p.accent,
-            border: Border.all(color: p.border, width: 2),
-            boxShadow: [BoxShadow(color: p.border, offset: const Offset(3, 3))],
+            border: Border.all(color: p.border.withValues(alpha: 0.5), width: 1),
           ),
           child: Row(children: [
             Icon(Icons.auto_stories, color: p.onAccent),

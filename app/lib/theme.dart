@@ -6,8 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'models.dart';
 
 const Palette fallbackDark = Palette(
-  background: Color(0xFF111114),
-  surface: Color(0xFF1C1C22),
+  background: Color(0xFF0E0E11),
+  surface: Color(0xFF1C1C21),
   primary: Color(0xFFE23B3B),
   onPrimary: Colors.white,
   accent: Color(0xFFF2D24B),
@@ -17,7 +17,7 @@ const Palette fallbackDark = Palette(
 );
 
 const Palette fallbackLight = Palette(
-  background: Color(0xFFF7F2E6),
+  background: Color(0xFFF4F3F7),
   surface: Colors.white,
   primary: Color(0xFFC8102E),
   onPrimary: Colors.white,
@@ -45,8 +45,13 @@ class Ink616 extends InheritedWidget {
       oldWidget.palette != palette || oldWidget.theme != theme;
 }
 
-TextStyle headline(double size, Color color) =>
-    GoogleFonts.anton(fontSize: size, color: color, letterSpacing: 0.5, height: 1.05);
+TextStyle headline(double size, Color color) => GoogleFonts.inter(
+      fontSize: size * 0.92,
+      fontWeight: FontWeight.w800,
+      color: color,
+      letterSpacing: -size * 0.02,
+      height: 1.1,
+    );
 
 ThemeData buildTheme(Palette p, Brightness brightness) {
   final base = ThemeData(brightness: brightness, useMaterial3: true);
@@ -55,7 +60,43 @@ ThemeData buildTheme(Palette p, Brightness brightness) {
     displayColor: p.text,
   );
   return base.copyWith(
-    scaffoldBackgroundColor: p.background,
+    scaffoldBackgroundColor: Colors.transparent,
+    canvasColor: p.background,
+    cardTheme: CardThemeData(
+      color: p.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      elevation: 0,
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: brightness == Brightness.dark
+          ? Colors.white.withValues(alpha: 0.08)
+          : Colors.black.withValues(alpha: 0.06),
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w600, color: p.text),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+        textStyle: GoogleFonts.inter(fontWeight: FontWeight.w800),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        shape: const StadiumBorder(),
+        side: BorderSide(color: p.muted.withValues(alpha: 0.4)),
+        foregroundColor: p.text,
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: p.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: p.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    ),
     colorScheme: ColorScheme(
       brightness: brightness,
       primary: p.primary,
@@ -70,11 +111,11 @@ ThemeData buildTheme(Palette p, Brightness brightness) {
     textTheme: text,
     dividerColor: p.border,
     appBarTheme: AppBarTheme(
-      backgroundColor: p.background,
+      backgroundColor: Colors.transparent,
       foregroundColor: p.text,
       elevation: 0,
       scrolledUnderElevation: 0,
-      titleTextStyle: headline(26, p.text),
+      titleTextStyle: headline(22, p.text),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: brightness == Brightness.dark ? p.background : p.text,
@@ -92,14 +133,16 @@ ThemeData buildTheme(Palette p, Brightness brightness) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: p.surface,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
-        borderSide: BorderSide(color: p.border, width: 2),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
-        borderSide: BorderSide(color: p.border, width: 2),
+      fillColor: brightness == Brightness.dark
+          ? Colors.white.withValues(alpha: 0.08)
+          : Colors.black.withValues(alpha: 0.06),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+      hintStyle: GoogleFonts.inter(color: p.muted),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(30),
+        borderSide: BorderSide(color: p.primary.withValues(alpha: 0.6), width: 1.5),
       ),
     ),
   );
@@ -117,10 +160,10 @@ class Logo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('EXCELSIOR', style: headline(size, p.text)),
+        Text('EXCELSIOR', style: GoogleFonts.anton(fontSize: size, color: p.text, letterSpacing: 0.5)),
         Transform.rotate(
           angle: 0.18,
-          child: Text('!', style: headline(size, p.primary)),
+          child: Text('!', style: GoogleFonts.anton(fontSize: size, color: p.primary)),
         ),
       ],
     );
@@ -136,24 +179,9 @@ class Caption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Ink616.of(context).palette;
-    return Transform.rotate(
-      angle: -0.025,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: p.accent,
-          boxShadow: const [BoxShadow(color: Colors.black, offset: Offset(3, 3))],
-        ),
-        child: Text(
-          text.toUpperCase(),
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.6,
-            color: p.onAccent,
-          ),
-        ),
-      ),
+    return Text(
+      text,
+      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: p.primary),
     );
   }
 }
@@ -169,14 +197,15 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Ink616.of(context).palette;
-    final light = Theme.of(context).brightness == Brightness.light;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? p.surface,
-        border: Border.all(color: p.border, width: light ? 2.5 : 1.5),
-        boxShadow: light ? [BoxShadow(color: p.border, offset: const Offset(4, 4))] : null,
+        color: color ?? (dark ? Colors.white.withValues(alpha: 0.06) : Colors.white),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: dark ? null : [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 14, offset: const Offset(0, 4))],
       ),
+      clipBehavior: Clip.antiAlias,
       child: child,
     );
   }

@@ -219,7 +219,7 @@ class _PeopleRow extends StatelessWidget {
                   Container(
                     width: 72,
                     height: 72,
-                    decoration: BoxDecoration(border: Border.all(color: p.border, width: 2)),
+                    decoration: BoxDecoration(border: Border.all(color: p.border.withValues(alpha: 0.5), width: 1)),
                     child: NetImage(x.image, label: x.label),
                   ),
                   const SizedBox(height: 4),
@@ -488,7 +488,7 @@ class _MapBubble extends StatelessWidget {
             decoration: BoxDecoration(
               color: node.kind == 0 ? p.surface : p.accent,
               shape: node.kind == 0 ? BoxShape.circle : BoxShape.rectangle,
-              border: Border.all(color: p.border, width: 2),
+              border: Border.all(color: p.border.withValues(alpha: 0.5), width: 1),
             ),
             child: node.kind == 0
                 ? ClipOval(child: NetImage(node.image, label: node.label))

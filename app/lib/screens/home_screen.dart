@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
+import '../ui.dart';
 import 'ask_screen.dart';
+import 'lists.dart';
 import 'profile_screen.dart';
 import 'work_screen.dart';
 
@@ -38,167 +40,84 @@ class HomeScreen extends StatelessWidget {
     final countdown = ink.theme?.countdown;
     final upcoming = state.upcoming.take(5).toList();
 
+    final carousel = <CarouselItem>[];
+    final seen = <String>{};
+    void addWork(Work w, String kicker) {
+      if (!seen.add(w.id)) return;
+      carousel.add(CarouselItem(
+        kicker: kicker,
+        title: w.title,
+        meta: [w.kindLabel, if (w.date != null) shortDate(w.date!), if (w.mcu) 'MCU'].join(' · '),
+        description: w.overview,
+        image: w.posterUrl('w500'),
+        action: 'Scheda',
+        onOpen: () => openWork(context, w.id),
+      ));
+    }
+
+    if (featured != null) addWork(featured, ink.theme?.caption.isNotEmpty == true ? ink.theme!.caption : 'In evidenza');
+    for (final u in state.upcoming.take(8)) {
+      final w = state.workById(u.workId);
+      if (w != null) addWork(w, 'In arrivo · ${shortDate(u.date)}');
+    }
+
     return RefreshIndicator(
       onRefresh: state.refresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+        padding: const EdgeInsets.only(bottom: 120),
         children: [
-          Row(
-            children: [
-              const Logo(),
-              const Spacer(),
-              if (ink.theme != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                  decoration: BoxDecoration(border: Border.all(color: p.primary, width: 1.5)),
-                  child: Text(
-                    'TEMA ${ink.theme!.name.toUpperCase()}',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.primary),
-                  ),
-                ),
-            ],
+          PageHeader(
+            title: 'Excelsior',
+            subtitle: ink.theme != null ? 'Tema ${ink.theme!.name}' : 'L\'universo Marvel, una scheda alla volta',
+            trailing: GlassButton(icon: Icons.search, onTap: () => openCharacters(context), size: 60),
           ),
-          const SizedBox(height: 16),
-          if (state.updateAvailable && state.latestRelease != null) ...[
-            InkWell(
-              onTap: () => openApkDownload(context, state.latestRelease!.apkUrl),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          if (state.updateAvailable && state.latestRelease != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              child: Material(
                 color: p.primary,
-                child: Row(
-                  children: [
-                    Icon(Icons.system_update, color: p.onPrimary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text('Nuova versione ${state.latestRelease!.name}: tocca per scaricarla',
-                          style: TextStyle(color: p.onPrimary, fontWeight: FontWeight.w700)),
-                    ),
-                  ],
+                borderRadius: BorderRadius.circular(24),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(24),
+                  onTap: () => openApkDownload(context, state.latestRelease!.apkUrl),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                    child: Row(children: [
+                      Icon(Icons.system_update, color: p.onPrimary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text('Nuova versione ${state.latestRelease!.name}: tocca per scaricarla',
+                            style: TextStyle(color: p.onPrimary, fontWeight: FontWeight.w700)),
+                      ),
+                    ]),
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-          ],
-          InkWell(
-            onTap: () => openAsk(context),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              decoration: BoxDecoration(color: p.surface, border: Border.all(color: p.border, width: 2)),
-              child: Row(children: [
-                Icon(Icons.forum_outlined, color: p.primary),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text('Chiedi a Excelsior… (es. "Cos\'è il Battleworld?")',
-                      style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
-                ),
-                Icon(Icons.arrow_forward, color: p.primary),
-              ]),
-            ),
-          ),
-          const SizedBox(height: 16),
+          PillSearch(hint: 'Chiedi a Excelsior…', onTap: () => openAsk(context)),
           if (state.loading && state.works.isEmpty)
             const Padding(
               padding: EdgeInsets.all(32),
               child: Center(child: CircularProgressIndicator()),
             ),
-          if (state.error != null) ...[
-            Panel(child: Text(state.error!, style: TextStyle(color: p.text))),
-            const SizedBox(height: 16),
-          ],
-          if (featured != null) ...[
-            _Hero(work: featured, caption: ink.theme?.caption ?? ''),
-            const SizedBox(height: 16),
-          ],
-          if (countdown != null && countdown.date.isAfter(today())) ...[
-            _CountdownBox(countdown: countdown),
-            const SizedBox(height: 20),
-          ],
+          if (state.error != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Panel(child: Text(state.error!, style: TextStyle(color: p.text))),
+            ),
+          StackedCarousel(items: carousel),
+          if (countdown != null && countdown.date.isAfter(today()))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+              child: _CountdownBox(countdown: countdown),
+            ),
           if (upcoming.isNotEmpty) ...[
-            Text('IN ARRIVO', style: headline(20, p.text)),
-            const SizedBox(height: 8),
-            for (final u in upcoming) _UpcomingRow(item: u),
+            const SectionTitle('In arrivo'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(children: [for (final u in upcoming) _UpcomingRow(item: u)]),
+            ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _Hero extends StatelessWidget {
-  const _Hero({required this.work, required this.caption});
-
-  final Work work;
-  final String caption;
-
-  @override
-  Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    final p = Ink616.of(context).palette;
-    final seen = state.isSeen(work.id);
-    final released = work.date != null && !work.date!.isAfter(today());
-
-    return Panel(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 170,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                NetImage(work.backdropUrl(), label: 'Immagine da TMDB'),
-                if (caption.isNotEmpty)
-                  Positioned(left: 12, top: 12, child: Caption(caption)),
-              ],
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(border: Border(top: BorderSide(color: p.primary, width: 3))),
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(work.title.toUpperCase(), style: headline(28, p.text)),
-                const SizedBox(height: 4),
-                Text(
-                  work.date == null
-                      ? work.kindLabel
-                      : '${released ? 'Uscito il' : 'In arrivo il'} ${shortDate(work.date!)}'
-                          '${state.isSpoilerProtected(work) ? ' · spoiler protetti' : ''}',
-                  style: TextStyle(fontSize: 12.5, color: p.muted),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    if (released)
-                      Expanded(
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(46),
-                            shape: const RoundedRectangleBorder(),
-                          ),
-                          onPressed: () => state.toggleSeen(work.id),
-                          child: Text(seen ? 'Visto ✓' : 'L\'ho visto: sblocca',
-                              style: const TextStyle(fontWeight: FontWeight.w800)),
-                        ),
-                      ),
-                    if (released) const SizedBox(width: 8),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(96, 46),
-                        shape: const RoundedRectangleBorder(),
-                        side: BorderSide(color: p.border, width: 1.5),
-                        foregroundColor: p.text,
-                      ),
-                      onPressed: () => openWork(context, work.id),
-                      child: const Text('Scheda', style: TextStyle(fontWeight: FontWeight.w700)),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -214,45 +133,33 @@ class _CountdownBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Ink616.of(context).palette;
     final days = countdown.date.difference(today()).inDays;
-    final light = Theme.of(context).brightness == Brightness.light;
-    final bg = light ? p.accent : Color.alphaBlend(p.primary.withValues(alpha: 0.35), p.surface);
-    final fg = light ? p.onAccent : p.text;
     return Container(
-      height: 92,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       decoration: BoxDecoration(
-        color: bg,
-        border: light ? Border.all(color: p.border, width: 2.5) : null,
-      ),
-      child: CustomPaint(
-        painter: KracklePainter(Colors.black.withValues(alpha: light ? 0.85 : 0.6)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(countdown.label,
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: fg)),
-                    Text(shortDate(countdown.date), style: TextStyle(fontSize: 12, color: fg)),
-                  ],
-                ),
-              ),
-              Text(
-                '$days',
-                style: headline(44, Colors.white).copyWith(
-                  shadows: const [Shadow(color: Colors.black, offset: Offset(3, 3))],
-                ),
-              ),
-              const SizedBox(width: 4),
-              Text('GIORNI', style: headline(18, Colors.white).copyWith(
-                shadows: const [Shadow(color: Colors.black, offset: Offset(2, 2))],
-              )),
-            ],
-          ),
+        borderRadius: BorderRadius.circular(26),
+        gradient: LinearGradient(
+          colors: [p.primary.withValues(alpha: 0.85), p.primary.withValues(alpha: 0.35)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(countdown.label,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.onPrimary)),
+                const SizedBox(height: 2),
+                Text(shortDate(countdown.date), style: TextStyle(fontSize: 13, color: p.onPrimary.withValues(alpha: 0.8))),
+              ],
+            ),
+          ),
+          Text('$days', style: display(44, p.onPrimary)),
+          const SizedBox(width: 6),
+          Text('giorni', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.onPrimary)),
+        ],
       ),
     );
   }
@@ -266,43 +173,36 @@ class _UpcomingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Ink616.of(context).palette;
+    final w = AppScope.of(context).workById(item.workId);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
+        borderRadius: BorderRadius.circular(22),
         onTap: () => openWork(context, item.workId),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: p.surface,
-            border: Border(left: BorderSide(color: p.accent, width: 4)),
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 46,
-                child: Column(
-                  children: [
-                    Text('${item.date.day}', style: headline(22, p.text)),
-                    Text(monthShort(item.date),
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: p.muted)),
-                  ],
-                ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(width: 62, height: 88, child: NetImage(w?.posterUrl('w185'), label: item.title)),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${item.date.day} ${monthShort(item.date)} ${item.date.year}',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.primary)),
+                  const SizedBox(height: 3),
+                  Text(item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  Text(item.label, style: TextStyle(fontSize: 13, color: p.muted)),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                    Text(item.label, style: TextStyle(fontSize: 12, color: p.muted)),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+            Icon(Icons.chevron_right, color: p.muted),
+          ],
         ),
       ),
     );

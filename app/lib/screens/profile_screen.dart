@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
+import '../ui.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -19,9 +20,9 @@ class ProfileScreen extends StatelessWidget {
     final mcuSeen = state.works.where((w) => w.mcu && state.isSeen(w.id)).length;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+      padding: const EdgeInsets.fromLTRB(20, 26, 20, 120),
       children: [
-        Text('PROFILO', style: headline(32, p.text)),
+        Text('Profilo', style: display(40, p.text)),
         const SizedBox(height: 12),
         Panel(
           child: Row(

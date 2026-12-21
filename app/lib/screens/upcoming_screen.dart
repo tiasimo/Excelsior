@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../theme.dart';
+import '../ui.dart';
 import 'work_screen.dart';
 
 class UpcomingScreen extends StatelessWidget {
@@ -17,29 +18,42 @@ class UpcomingScreen extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: state.refresh,
       child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+        padding: const EdgeInsets.only(bottom: 120),
         itemCount: items.length + 1,
         itemBuilder: (context, i) {
           if (i == 0) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('USCITE', style: headline(32, p.text)),
-                  if (items.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text('Nessuna uscita in calendario.', style: TextStyle(color: p.muted)),
-                    ),
-                ],
-              ),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PageHeader(title: 'Uscite', subtitle: '${items.length} titoli in calendario · film e serie'),
+                StackedCarousel(items: [
+                  for (final u in items.take(8))
+                    if (state.workById(u.workId) case final w?)
+                      CarouselItem(
+                        kicker: u.date.difference(now).inDays <= 0
+                            ? 'Oggi'
+                            : 'Tra ${u.date.difference(now).inDays} giorni',
+                        title: w.title,
+                        meta: '${w.kindLabel} · ${shortDate(u.date)}',
+                        description: w.overview,
+                        image: w.posterUrl('w500'),
+                        action: 'Scheda',
+                        onOpen: () => openWork(context, w.id),
+                      ),
+                ]),
+                const SectionTitle('Calendario'),
+                if (items.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text('Nessuna uscita in calendario.', style: TextStyle(color: p.muted)),
+                  ),
+              ],
             );
           }
           final u = items[i - 1];
           final days = u.date.difference(now).inDays;
           return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
             child: InkWell(
               onTap: () => openWork(context, u.workId),
               child: Panel(

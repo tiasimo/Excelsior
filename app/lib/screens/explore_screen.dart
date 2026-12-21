@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
+import '../ui.dart';
+import 'character_screen.dart';
 import 'ask_screen.dart';
 import 'links.dart';
 import 'lists.dart';
@@ -20,7 +22,7 @@ const _sectionIcons = {
   'autore': Icons.edit,
 };
 
-/// Indice dell'enciclopedia: una vignetta per sezione.
+/// Indice dell'enciclopedia: carosello in evidenza, filtri e strumenti.
 class ExploreScreen extends StatelessWidget {
   const ExploreScreen({super.key});
 
@@ -28,63 +30,129 @@ class ExploreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final p = Ink616.of(context).palette;
-    final light = Theme.of(context).brightness == Brightness.light;
 
-    final tiles = <_Tile>[
-      _Tile('PERSONAGGI', '${state.characters.length} schede', Icons.person, () => openCharacters(context), big: true),
-      _Tile('FILM E SERIE', '${state.works.length} titoli', Icons.movie_outlined, () => openWorks(context)),
-      _Tile('ALBI', 'Testate e numeri', Icons.menu_book, () => openSeriesList(context)),
-      _Tile('CHIEDI A EXCELSIOR', 'Fai una domanda sull\'enciclopedia', Icons.forum_outlined, () => openAsk(context)),
-      _Tile('APPROFONDIMENTI', 'Storie complete da studiare', Icons.auto_stories,
+    final featured = (state.characters.where((c) => c.image != null).toList()
+          ..sort((a, b) => b.score.compareTo(a.score)))
+        .take(8)
+        .toList();
+
+    final shortcuts = <(String, VoidCallback)>[
+      ('Tutto', () {}),
+      ('Personaggi', () => openCharacters(context)),
+      ('Film e serie', () => openWorks(context)),
+      ('Albi', () => openSeriesList(context)),
+      for (final SectionInfo s in state.sections) (s.label, () => openSection(context, s)),
+    ];
+
+    final tools = <_Tile>[
+      _Tile('Chiedi a Excelsior', 'Fai una domanda', Icons.forum_outlined, () => openAsk(context)),
+      _Tile('Approfondimenti', 'Storie da studiare', Icons.auto_stories,
           () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StudyIndexScreen()))),
-      _Tile('LINEA DEL TEMPO', 'Anno per anno: albi, film, serie', Icons.timeline, () => openTimeline(context)),
-      _Tile('QUIZ: CHI È?', 'Indovina il personaggio dagli indizi', Icons.quiz_outlined, () => openQuiz(context)),
-      _Tile('COME SONO COLLEGATI?', 'Trova il legame tra due personaggi', Icons.hub_outlined, () => openConnect(context)),
-      for (final SectionInfo s in state.sections)
-        _Tile(s.label.toUpperCase(), '${s.count} schede', _sectionIcons[s.key] ?? Icons.article_outlined,
-            () => openSection(context, s)),
+      _Tile('Linea del tempo', 'Anno per anno', Icons.timeline, () => openTimeline(context)),
+      _Tile('Chi è?', 'Quiz sui personaggi', Icons.quiz_outlined, () => openQuiz(context)),
+      _Tile('Come sono collegati?', 'Il legame tra due', Icons.hub_outlined, () => openConnect(context)),
+      _Tile('Film e serie', '${state.works.length} titoli', Icons.movie_outlined, () => openWorks(context)),
     ];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+      padding: const EdgeInsets.only(bottom: 120),
       children: [
-        Text('ESPLORA', style: headline(32, p.text)),
-        const SizedBox(height: 4),
-        Text('Tutta l\'enciclopedia, sezione per sezione', style: TextStyle(color: p.muted, fontSize: 13)),
-        const SizedBox(height: 16),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.35,
-          children: [
-            for (var i = 0; i < tiles.length; i++)
-              InkWell(
-                onTap: tiles[i].onTap,
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: tiles[i].big ? p.accent : (i.isOdd ? p.surface : p.background),
-                    border: Border.all(color: p.border, width: light ? 2.5 : 1.5),
-                    boxShadow: light ? [BoxShadow(color: p.border, offset: const Offset(4, 4))] : null,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(tiles[i].icon, color: tiles[i].big ? p.onAccent : p.primary),
-                      const Spacer(),
-                      Text(tiles[i].title, style: headline(19, tiles[i].big ? p.onAccent : p.text)),
-                      Text(tiles[i].subtitle,
-                          style: TextStyle(fontSize: 11.5, color: tiles[i].big ? p.onAccent : p.muted)),
-                    ],
-                  ),
-                ),
-              ),
-          ],
+        PageHeader(
+          title: 'Esplora',
+          subtitle: '${_n(state.characters.length)} personaggi · tutta l\'enciclopedia',
+          trailing: GlassButton(icon: Icons.forum_outlined, label: 'Chiedi', onTap: () => openAsk(context), size: 60),
+        ),
+        PillSearch(hint: 'Cerca personaggi', onTap: () => openCharacters(context)),
+        PillChips(
+          labels: [for (final s in shortcuts) s.$1],
+          selected: 0,
+          onTap: (i) => shortcuts[i].$2(),
+        ),
+        StackedCarousel(items: [
+          for (var i = 0; i < featured.length; i++)
+            CarouselItem(
+              kicker: 'In evidenza · ${i + 1}',
+              title: featured[i].displayName,
+              meta: featured[i].name,
+              image: featured[i].image,
+              action: 'Apri',
+              onOpen: () => openCharacter(context, featured[i].id),
+            ),
+        ]),
+        const SectionTitle('Strumenti'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.45,
+            children: [for (final t in tools) _tile(context, t, p)],
+          ),
+        ),
+        const SectionTitle('Sezioni'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.45,
+            children: [
+              _tile(context, _Tile('Personaggi', '${_n(state.characters.length)} schede', Icons.person,
+                  () => openCharacters(context)), p),
+              _tile(context, _Tile('Albi', 'Testate e numeri', Icons.menu_book, () => openSeriesList(context)), p),
+              for (final SectionInfo s in state.sections)
+                _tile(
+                    context,
+                    _Tile(s.label, '${_n(s.count)} schede', _sectionIcons[s.key] ?? Icons.article_outlined,
+                        () => openSection(context, s)),
+                    p),
+            ],
+          ),
         ),
       ],
+    );
+  }
+
+  static String _n(int n) {
+    final s = '$n';
+    final b = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
+      b.write(s[i]);
+    }
+    return b.toString();
+  }
+
+  Widget _tile(BuildContext context, _Tile t, Palette p) {
+    return Material(
+      color: glass(p, context),
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: t.onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: p.primary.withValues(alpha: 0.18), shape: BoxShape.circle),
+              child: Icon(t.icon, color: p.primary, size: 21),
+            ),
+            const Spacer(),
+            Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: p.text)),
+            Text(t.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, color: p.muted)),
+          ]),
+        ),
+      ),
     );
   }
 }

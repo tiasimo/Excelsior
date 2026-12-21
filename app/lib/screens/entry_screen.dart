@@ -54,8 +54,7 @@ class _EntryScreenState extends State<EntryScreen> {
                   height: 220,
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    border: Border.all(color: p.border, width: 2),
-                    boxShadow: [BoxShadow(color: p.primary, offset: const Offset(4, 4))],
+                    border: Border.all(color: p.border.withValues(alpha: 0.5), width: 1),
                   ),
                   child: NetImage(e.image, fit: BoxFit.contain, label: e.title),
                 ),

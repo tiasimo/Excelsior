@@ -7,6 +7,7 @@ import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/upcoming_screen.dart';
 import 'theme.dart';
+import 'ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,7 +43,7 @@ class ExcelsiorApp extends StatelessWidget {
               return Ink616(
                 palette: isDark ? dark : light,
                 theme: current,
-                child: child ?? const SizedBox.shrink(),
+                child: AtlasBackground(child: child ?? const SizedBox.shrink()),
               );
             },
             home: const Shell(),
@@ -66,6 +67,7 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       body: SafeArea(
         bottom: false,
         child: IndexedStack(
@@ -78,14 +80,14 @@ class _ShellState extends State<Shell> {
           ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: 'Esplora'),
-          NavigationDestination(icon: Icon(Icons.event_outlined), selectedIcon: Icon(Icons.event), label: 'Uscite'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profilo'),
+      bottomNavigationBar: FloatingNav(
+        index: _index,
+        onTap: (i) => setState(() => _index = i),
+        items: const [
+          NavItem(Icons.home_outlined, Icons.home_rounded, 'Home'),
+          NavItem(Icons.explore_outlined, Icons.explore, 'Esplora'),
+          NavItem(Icons.event_outlined, Icons.event, 'Uscite'),
+          NavItem(Icons.person_outline, Icons.person, 'Profilo'),
         ],
       ),
     );

@@ -147,8 +147,7 @@ class _IssueScreenState extends State<IssueScreen> {
                     width: 130,
                     height: 195,
                     decoration: BoxDecoration(
-                      border: Border.all(color: p.border, width: 2),
-                      boxShadow: [BoxShadow(color: p.primary, offset: const Offset(4, 4))],
+                      border: Border.all(color: p.border.withValues(alpha: 0.5), width: 1),
                     ),
                     child: NetImage(issue.image, label: 'Copertina'),
                   ),

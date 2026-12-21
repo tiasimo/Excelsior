@@ -486,8 +486,7 @@ class _QuizScreenState extends State<QuizScreen> {
                     width: 200,
                     height: 240,
                     decoration: BoxDecoration(
-                      border: Border.all(color: p.border, width: 3),
-                      boxShadow: [BoxShadow(color: p.primary, offset: const Offset(5, 5))],
+                      border: Border.all(color: p.border.withValues(alpha: 0.5), width: 1),
                     ),
                     child: ClipRect(
                       child: ImageFiltered(
@@ -556,7 +555,7 @@ class _QuizScreenState extends State<QuizScreen> {
       onTap: () => _pick(o),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(color: bg ?? p.surface, border: Border.all(color: p.border, width: 2)),
+        decoration: BoxDecoration(color: bg ?? p.surface, border: Border.all(color: p.border.withValues(alpha: 0.5), width: 1)),
         child: Text(o.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
     );
