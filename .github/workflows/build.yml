@@ -33,6 +33,13 @@ jobs:
           cache: true
       - name: Genera le cartelle Android mancanti
         run: flutter create --org it.tiasimo --project-name excelsior --platforms android .
+      - name: Icona dell'app (cambia con l'evento)
+        run: |
+          cp -r branding/res/. android/app/src/main/res/
+          mkdir -p android/app/src/main/kotlin/it/tiasimo/excelsior
+          find android/app/src/main -name 'MainActivity.*' -delete
+          cp branding/MainActivity.kt android/app/src/main/kotlin/it/tiasimo/excelsior/MainActivity.kt
+          python3 branding/patch_manifest.py android/app/src/main/AndroidManifest.xml
       - name: Permessi, nome dell'app e apertura dei link
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml

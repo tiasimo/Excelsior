@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app_state.dart';
 import 'screens/explore_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/map_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/upcoming_screen.dart';
 import 'theme.dart';
@@ -75,6 +76,7 @@ class _ShellState extends State<Shell> {
           children: const [
             HomeScreen(),
             ExploreScreen(),
+            MapScreen(),
             UpcomingScreen(),
             ProfileScreen(),
           ],
@@ -86,6 +88,7 @@ class _ShellState extends State<Shell> {
         items: const [
           NavItem(Icons.home_outlined, Icons.home_rounded, 'Home'),
           NavItem(Icons.explore_outlined, Icons.explore, 'Esplora'),
+          NavItem(Icons.hub_outlined, Icons.hub, 'Mappa'),
           NavItem(Icons.event_outlined, Icons.event, 'Uscite'),
           NavItem(Icons.person_outline, Icons.person, 'Profilo'),
         ],

@@ -887,3 +887,75 @@ class DeepLink {
   final String id;
   final String label;
 }
+
+/// Un collegamento in ingresso nella Mappa: da quale titolo arriva e perché.
+class MapLink {
+  const MapLink(this.from, this.word, this.why);
+
+  final String from;
+  final String word;
+  final String why;
+}
+
+/// Una domanda chiave: la risposta si legge solo se hai visto tutti i titoli in [needs].
+class MapQuestion {
+  const MapQuestion(this.question, this.answer, this.needs);
+
+  final String question;
+  final String answer;
+  final List<String> needs;
+}
+
+/// Un titolo nella Mappa dei collegamenti dell'MCU.
+class MapNode {
+  const MapNode({
+    required this.id,
+    required this.title,
+    required this.date,
+    required this.isMovie,
+    required this.poster,
+    required this.saga,
+    required this.released,
+    required this.premise,
+    required this.summary,
+    required this.links,
+    required this.questions,
+    required this.explained,
+  });
+
+  final String id;
+  final String title;
+  final DateTime? date;
+  final bool isMovie;
+  final String? poster;
+  final String saga;
+  final bool released;
+  final String premise;
+  final String summary;
+  final List<MapLink> links;
+  final List<MapQuestion> questions;
+  final bool explained;
+
+  String? posterUrl([String size = 'w342']) => poster == null ? null : '$tmdbImageBase/$size$poster';
+
+  factory MapNode.fromJson(Map<String, dynamic> j) => MapNode(
+        id: '${j['id']}',
+        title: '${j['title'] ?? ''}',
+        date: DateTime.tryParse('${j['date'] ?? ''}'),
+        isMovie: j['type'] == 'movie',
+        poster: j['poster'] as String?,
+        saga: '${j['saga'] ?? ''}',
+        released: (j['uscito'] as bool?) ?? true,
+        premise: '${j['premessa'] ?? ''}',
+        summary: '${j['riassunto'] ?? ''}',
+        links: [
+          for (final l in (j['collegamenti'] as List<dynamic>? ?? const []))
+            MapLink('${(l as Map)['da']}', '${l['parola'] ?? ''}', '${l['perche'] ?? ''}'),
+        ],
+        questions: [
+          for (final q in (j['domande'] as List<dynamic>? ?? const []))
+            MapQuestion('${(q as Map)['d']}', '${q['r']}', [for (final s in (q['serve'] as List? ?? const [])) '$s']),
+        ],
+        explained: (j['spiegato'] as bool?) ?? false,
+      );
+}

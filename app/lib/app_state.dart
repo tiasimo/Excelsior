@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -144,6 +144,42 @@ class AppState extends ChangeNotifier {
     await _prefs.setBool('auto_event', value);
     if (value) await _prefs.remove('manual_theme');
     notifyListeners();
+    applyIcon();
+  }
+
+  // ---------- Icona dell'app (cambia con l'evento) ----------
+
+  static const _iconChannel = MethodChannel('excelsior/icona');
+  static const iconChoices = {'auto': 'Segue l\'evento', 'classico': 'Classica', 'doomsday': 'Doomsday', 'brandnewday': 'Brand New Day'};
+
+  String get iconChoice => _prefs.getString('icona_scelta') ?? 'auto';
+
+  Future<void> setIconChoice(String value) async {
+    await _prefs.setString('icona_scelta', value);
+    notifyListeners();
+    await applyIcon();
+  }
+
+  String get _iconWanted {
+    if (iconChoice != 'auto') return iconChoice;
+    return switch (currentTheme?.id) {
+      'doomsday' => 'doomsday',
+      'brand_new_day' => 'brandnewday',
+      _ => 'classico',
+    };
+  }
+
+  /// Cambia l'icona sul telefono solo se serve (Android la aggiorna in qualche secondo).
+  Future<void> applyIcon() async {
+    if (!Platform.isAndroid) return;
+    final wanted = _iconWanted;
+    if ((_prefs.getString('icona_attiva') ?? 'classico') == wanted) return;
+    try {
+      await _iconChannel.invokeMethod('imposta', wanted);
+      await _prefs.setString('icona_attiva', wanted);
+    } catch (_) {
+      // versione senza cambio icona: si resta su quella attuale
+    }
   }
 
   String? get manualThemeId => _prefs.getString('manual_theme');
@@ -152,6 +188,7 @@ class AppState extends ChangeNotifier {
     await _prefs.setString('manual_theme', id);
     await _prefs.setBool('auto_event', false);
     notifyListeners();
+    applyIcon();
   }
 
   Set<String> get seen => (_prefs.getStringList('seen') ?? const <String>[]).toSet();
@@ -325,6 +362,18 @@ class AppState extends ChangeNotifier {
     return json == null ? null : DeepArticle.fromJson(json);
   }
 
+  Future<List<MapNode>>? _map;
+
+  /// Mappa dei collegamenti MCU (film e serie in ordine di uscita).
+  Future<List<MapNode>> mapNodes() => _map ??= () async {
+        final json = await _json('mappa/mcu.json');
+        final nodes = [
+          for (final n in (json?['nodes'] as List<dynamic>? ?? const [])) MapNode.fromJson(n as Map<String, dynamic>),
+        ];
+        if (nodes.isEmpty) _map = null;
+        return nodes;
+      }();
+
   CharacterSummary? characterById(String id) => _charById[id];
 
   Future<CharacterDetail?> character(String id) async {
@@ -340,11 +389,13 @@ class AppState extends ChangeNotifier {
   Future<void> load() async {
     _applyThemes(await rootBundle.loadString('assets/themes.json'));
     notifyListeners();
+    applyIcon();
     checkForUpdate();
     await refresh();
   }
 
   Future<void> refresh() async {
+    _map = null;
     loading = true;
     error = null;
     notifyListeners();

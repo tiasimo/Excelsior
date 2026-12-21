@@ -39,6 +39,20 @@ class ProfileScreen extends StatelessWidget {
           _ProgressPanel(info: state.progress!),
         ],
         const SizedBox(height: 24),
+        Text('ICONA DELL\'APP', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1, color: p.muted)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final e in AppState.iconChoices.entries)
+            ChoiceChip(
+              label: Text(e.value),
+              selected: state.iconChoice == e.key,
+              onSelected: (_) => state.setIconChoice(e.key),
+            ),
+        ]),
+        const SizedBox(height: 6),
+        Text('Con "Segue l\'evento" l\'icona sul telefono prende i colori del tema in corso.',
+            style: TextStyle(fontSize: 12, color: p.muted)),
+        const SizedBox(height: 24),
         Text('MODALITÀ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1, color: p.muted)),
         const SizedBox(height: 8),
         SegmentedButton<ThemeMode>(
