@@ -48,6 +48,16 @@ class AppState extends ChangeNotifier {
   List<SeriesSummary>? _series;
   ProgressInfo? progress;
 
+  // ---------- Chiedi a Excelsior ----------
+
+  /// Chiave personale di Gemini, salvata solo su questo telefono.
+  String get geminiKey => _prefs.getString('gemini_key') ?? '';
+
+  Future<void> setGeminiKey(String key) async {
+    await _prefs.setString('gemini_key', key.trim());
+    notifyListeners();
+  }
+
   // ---------- Aggiornamenti dell'app ----------
 
   String installedVersion = '';

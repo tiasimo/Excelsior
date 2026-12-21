@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'ask_screen.dart';
 import 'profile_screen.dart';
 import 'work_screen.dart';
 
@@ -78,6 +79,23 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
           ],
+          InkWell(
+            onTap: () => openAsk(context),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              decoration: BoxDecoration(color: p.surface, border: Border.all(color: p.border, width: 2)),
+              child: Row(children: [
+                Icon(Icons.forum_outlined, color: p.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text('Chiedi a Excelsior… (es. "Cos\'è il Battleworld?")',
+                      style: TextStyle(color: p.muted, fontWeight: FontWeight.w600)),
+                ),
+                Icon(Icons.arrow_forward, color: p.primary),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 16),
           if (state.loading && state.works.isEmpty)
             const Padding(
               padding: EdgeInsets.all(32),

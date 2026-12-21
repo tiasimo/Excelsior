@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'ask_screen.dart';
 import 'character_screen.dart';
 import 'entry_screen.dart';
 import 'links.dart';
@@ -221,6 +222,12 @@ class _StudyScreenState extends State<StudyScreen> {
                     ]),
                   ],
                 ],
+                const SizedBox(height: 20),
+                OutlinedButton.icon(
+                  onPressed: () => openAsk(context, question: 'Spiegami ${a.title} in modo semplice: cosa devo sapere?'),
+                  icon: const Icon(Icons.forum_outlined),
+                  label: const Text('Non è chiaro? Chiedi a Excelsior'),
+                ),
                 const SizedBox(height: 24),
                 Text('Testo: Marvel Database (Fandom), CC BY-SA. Traduzione automatica.',
                     style: TextStyle(fontSize: 11, color: p.muted)),

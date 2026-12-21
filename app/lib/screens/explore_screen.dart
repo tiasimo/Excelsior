@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'ask_screen.dart';
 import 'links.dart';
 import 'lists.dart';
 import 'study.dart';
@@ -32,6 +33,7 @@ class ExploreScreen extends StatelessWidget {
       _Tile('PERSONAGGI', '${state.characters.length} schede', Icons.person, () => openCharacters(context), big: true),
       _Tile('FILM E SERIE', '${state.works.length} titoli', Icons.movie_outlined, () => openWorks(context)),
       _Tile('ALBI', 'Testate e numeri', Icons.menu_book, () => openSeriesList(context)),
+      _Tile('CHIEDI A EXCELSIOR', 'Fai una domanda sull\'enciclopedia', Icons.forum_outlined, () => openAsk(context)),
       _Tile('APPROFONDIMENTI', 'Storie complete da studiare', Icons.auto_stories,
           () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StudyIndexScreen()))),
       _Tile('COME SONO COLLEGATI?', 'Trova il legame tra due personaggi', Icons.hub_outlined, () => openConnect(context)),
