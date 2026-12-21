@@ -5,6 +5,7 @@ import '../models.dart';
 import '../theme.dart';
 import 'comics_screen.dart';
 import 'links.dart';
+import 'study.dart';
 import 'work_screen.dart';
 
 void openCharacter(BuildContext context, String id) {
@@ -150,6 +151,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
               onTap: () => openWork(context, a.workId),
             ),
         ],
+        DeepButton(folder: 'personaggi', id: c.id),
         LinksSection(characterId: c.id, name: c.alias.isNotEmpty ? c.alias : c.name),
         _ComicsSection(characterId: c.id),
         const SizedBox(height: 24),

@@ -283,6 +283,16 @@ class AppState extends ChangeNotifier {
         return g;
       }();
 
+  /// Schede che hanno un approfondimento: cartella -> id.
+  Map<String, Set<String>> deepIndex = const {};
+
+  bool hasDeep(String folder, String id) => deepIndex[folder]?.contains(id) ?? false;
+
+  Future<DeepArticle?> deep(String folder, String id) async {
+    final json = await _json('approfondimenti/$folder/${shardOf(id)}/$id.json');
+    return json == null ? null : DeepArticle.fromJson(json);
+  }
+
   CharacterSummary? characterById(String id) => _charById[id];
 
   Future<CharacterDetail?> character(String id) async {
@@ -344,6 +354,14 @@ class AppState extends ChangeNotifier {
         sections = [for (final x in list) SectionInfo.fromJson(x as Map<String, dynamic>)];
         _sectionIndex.clear();
         _series = null;
+      }
+
+      final deepRaw = await _fetch('approfondimenti/index.json');
+      if (deepRaw != null) {
+        final json = jsonDecode(deepRaw) as Map<String, dynamic>;
+        deepIndex = {
+          for (final e in json.entries) e.key: {for (final x in e.value as List<dynamic>) '$x'},
+        };
       }
 
       final progressRaw = await _fetch('traduzioni/index.json');

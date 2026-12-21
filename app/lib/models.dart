@@ -620,6 +620,7 @@ class ComicAppearance {
 const progressLabels = {
   'personaggio': 'Personaggi',
   'albo': 'Albi',
+  'approfondimento': 'Approfondimenti',
   'team': 'Team',
   'luogo': 'Luoghi',
   'oggetto': 'Oggetti',
@@ -822,4 +823,67 @@ class LinkGraph {
     }
     return null;
   }
+}
+
+/// Storia completa di una scheda, divisa in capitoli (sezione Approfondimenti).
+class DeepArticle {
+  const DeepArticle({required this.title, required this.chapters, required this.links});
+
+  final String title;
+  final List<DeepChapter> chapters;
+  final List<DeepLink> links;
+
+  factory DeepArticle.fromJson(Map<String, dynamic> json) => DeepArticle(
+        title: (json['title'] as String?) ?? '',
+        chapters: [
+          for (final c in (json['chapters'] as List<dynamic>? ?? const []))
+            DeepChapter.fromJson(c as Map<String, dynamic>),
+        ],
+        links: [
+          for (final l in (json['links'] as List<dynamic>? ?? const []))
+            if (l is List && l.length >= 3) DeepLink('${l[0]}', '${l[1]}', '${l[2]}'),
+        ],
+      );
+
+  int get translatedPercent {
+    var all = 0, done = 0;
+    for (final c in chapters) {
+      for (final p in c.paragraphs) {
+        all++;
+        if (p.$2.isNotEmpty) done++;
+      }
+    }
+    return all == 0 ? 100 : (done * 100 / all).round();
+  }
+}
+
+class DeepChapter {
+  const DeepChapter({required this.titleEn, required this.titleIt, required this.paragraphs});
+
+  final String titleEn;
+  final String titleIt;
+  final List<(String, String)> paragraphs; // (inglese, italiano)
+
+  String get title => titleIt.isNotEmpty ? titleIt : titleEn;
+
+  factory DeepChapter.fromJson(Map<String, dynamic> json) {
+    final t = json['t'] as Map<String, dynamic>? ?? const {};
+    return DeepChapter(
+      titleEn: (t['en'] as String?) ?? '',
+      titleIt: (t['it'] as String?) ?? '',
+      paragraphs: [
+        for (final p in (json['p'] as List<dynamic>? ?? const []))
+          ('${(p as Map)['en'] ?? ''}', '${p['it'] ?? ''}'),
+      ],
+    );
+  }
+}
+
+/// Scheda citata in un approfondimento: cartella ("personaggi", "team", "luoghi"…), id, nome.
+class DeepLink {
+  const DeepLink(this.folder, this.id, this.label);
+
+  final String folder;
+  final String id;
+  final String label;
 }

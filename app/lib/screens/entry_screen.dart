@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'links.dart';
+import 'study.dart';
 
 void openEntry(BuildContext context, String folder, String id) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EntryScreen(folder: folder, id: id)));
@@ -79,6 +80,7 @@ class _EntryScreenState extends State<EntryScreen> {
                     ],
                   ),
                 ),
+              DeepButton(folder: widget.folder, id: widget.id),
               if (text.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text('STORIA', style: headline(18, p.text)),

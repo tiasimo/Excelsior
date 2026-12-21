@@ -10,6 +10,39 @@ import 'character_screen.dart';
 import 'entry_screen.dart';
 import 'lists.dart';
 
+/// Divide [text] in pezzi, rendendo toccabili (solo la prima volta) i nomi presenti in [targets].
+List<InlineSpan> linkSpans(String text, Map<String, VoidCallback> targets, Palette p,
+    List<TapGestureRecognizer> recognizers,
+    {Set<String>? seen}) {
+  if (targets.isEmpty) return [TextSpan(text: text)];
+  final names = targets.keys.toList()..sort((a, b) => b.length.compareTo(a.length));
+  final re = RegExp(names.map(RegExp.escape).map((n) => '(?<![\\w])$n(?![\\w])').join('|'));
+  final used = seen ?? <String>{};
+  final spans = <InlineSpan>[];
+  var last = 0;
+  for (final m in re.allMatches(text)) {
+    final name = m.group(0)!;
+    if (used.contains(name)) continue; // solo la prima volta, come su una wiki
+    used.add(name);
+    spans.add(TextSpan(text: text.substring(last, m.start)));
+    final tap = TapGestureRecognizer()..onTap = targets[name];
+    recognizers.add(tap);
+    spans.add(TextSpan(
+      text: name,
+      recognizer: tap,
+      style: TextStyle(
+        color: p.primary,
+        fontWeight: FontWeight.w700,
+        decoration: TextDecoration.underline,
+        decorationColor: p.primary.withValues(alpha: 0.5),
+      ),
+    ));
+    last = m.end;
+  }
+  spans.add(TextSpan(text: text.substring(last)));
+  return spans;
+}
+
 /// Testo con i nomi collegati toccabili (personaggi, team, luoghi citati nella scheda).
 class LinkedText extends StatefulWidget {
   const LinkedText({super.key, required this.text, required this.characterId, this.style});
@@ -64,35 +97,11 @@ class _LinkedTextState extends State<LinkedText> {
         }
         if (targets.isEmpty) return Text(widget.text, style: widget.style);
 
-        final names = targets.keys.toList()..sort((a, b) => b.length.compareTo(a.length));
-        final re = RegExp(names.map(RegExp.escape).map((n) => '\\b$n\\b').join('|'));
         for (final t in _taps) {
           t.dispose();
         }
         _taps.clear();
-        final spans = <InlineSpan>[];
-        final seen = <String>{};
-        var last = 0;
-        for (final m in re.allMatches(widget.text)) {
-          final name = m.group(0)!;
-          if (seen.contains(name)) continue; // solo la prima volta, come su una wiki
-          seen.add(name);
-          spans.add(TextSpan(text: widget.text.substring(last, m.start)));
-          final tap = TapGestureRecognizer()..onTap = targets[name];
-          _taps.add(tap);
-          spans.add(TextSpan(
-            text: name,
-            recognizer: tap,
-            style: TextStyle(
-              color: p.primary,
-              fontWeight: FontWeight.w700,
-              decoration: TextDecoration.underline,
-              decorationColor: p.primary.withValues(alpha: 0.5),
-            ),
-          ));
-          last = m.end;
-        }
-        spans.add(TextSpan(text: widget.text.substring(last)));
+        final spans = linkSpans(widget.text, targets, p, _taps);
         return Text.rich(TextSpan(style: widget.style, children: spans));
       },
     );

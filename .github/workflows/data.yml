@@ -111,6 +111,8 @@ jobs:
         run: python importer/import_wiki.py --out site
       - name: Collegamenti tra le schede e grafo
         run: python importer/build_links.py --out site
+      - name: Approfondimenti (storie complete in capitoli)
+        run: python importer/import_deep.py --out site
       - name: Prepara i lotti da tradurre
         run: python importer/export_translations.py --out site
       - name: Copia i lotti da tradurre nel repository
