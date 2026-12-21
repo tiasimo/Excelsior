@@ -6,6 +6,7 @@ import '../theme.dart';
 import 'ask_screen.dart';
 import 'links.dart';
 import 'lists.dart';
+import 'play.dart';
 import 'study.dart';
 
 const _sectionIcons = {
@@ -36,6 +37,8 @@ class ExploreScreen extends StatelessWidget {
       _Tile('CHIEDI A EXCELSIOR', 'Fai una domanda sull\'enciclopedia', Icons.forum_outlined, () => openAsk(context)),
       _Tile('APPROFONDIMENTI', 'Storie complete da studiare', Icons.auto_stories,
           () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StudyIndexScreen()))),
+      _Tile('LINEA DEL TEMPO', 'Anno per anno: albi, film, serie', Icons.timeline, () => openTimeline(context)),
+      _Tile('QUIZ: CHI È?', 'Indovina il personaggio dagli indizi', Icons.quiz_outlined, () => openQuiz(context)),
       _Tile('COME SONO COLLEGATI?', 'Trova il legame tra due personaggi', Icons.hub_outlined, () => openConnect(context)),
       for (final SectionInfo s in state.sections)
         _Tile(s.label.toUpperCase(), '${s.count} schede', _sectionIcons[s.key] ?? Icons.article_outlined,

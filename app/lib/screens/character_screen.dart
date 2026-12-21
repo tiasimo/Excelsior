@@ -5,6 +5,7 @@ import '../models.dart';
 import '../theme.dart';
 import 'comics_screen.dart';
 import 'links.dart';
+import 'play.dart';
 import 'study.dart';
 import 'work_screen.dart';
 
@@ -153,7 +154,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
         ],
         DeepButton(folder: 'personaggi', id: c.id),
         LinksSection(characterId: c.id, name: c.alias.isNotEmpty ? c.alias : c.name),
-        _ComicsSection(characterId: c.id),
+        _ComicsSection(characterId: c.id, name: c.alias.isNotEmpty ? c.alias : c.name),
         const SizedBox(height: 24),
         Text(
           [
@@ -268,9 +269,10 @@ extension on CharacterDetail {
 }
 
 class _ComicsSection extends StatefulWidget {
-  const _ComicsSection({required this.characterId});
+  const _ComicsSection({required this.characterId, required this.name});
 
   final String characterId;
+  final String name;
 
   @override
   State<_ComicsSection> createState() => _ComicsSectionState();
@@ -299,7 +301,14 @@ class _ComicsSectionState extends State<_ComicsSection> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 24),
-            Text('NEGLI ALBI · ${items.length}', style: headline(18, p.text)),
+            Row(children: [
+              Expanded(child: Text('NEGLI ALBI · ${items.length}', style: headline(18, p.text))),
+              TextButton.icon(
+                onPressed: () => openReadingOrder(context, widget.characterId, widget.name),
+                icon: const Icon(Icons.checklist, size: 18),
+                label: const Text('Da leggere'),
+              ),
+            ]),
             const SizedBox(height: 4),
             for (final a in shown)
               ListTile(

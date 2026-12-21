@@ -48,6 +48,28 @@ class AppState extends ChangeNotifier {
   List<SeriesSummary>? _series;
   ProgressInfo? progress;
 
+  // ---------- Ordini di lettura e quiz ----------
+
+  Set<String> get readIssues => (_prefs.getStringList('albi_letti') ?? const []).toSet();
+
+  bool isRead(String issueId) => readIssues.contains(issueId);
+
+  Future<void> setRead(String issueId, bool read) async {
+    final all = readIssues;
+    read ? all.add(issueId) : all.remove(issueId);
+    await _prefs.setStringList('albi_letti', all.toList());
+    notifyListeners();
+  }
+
+  int get quizRecord => _prefs.getInt('quiz_record') ?? 0;
+
+  Future<void> saveQuizRecord(int streak) async {
+    if (streak > quizRecord) {
+      await _prefs.setInt('quiz_record', streak);
+      notifyListeners();
+    }
+  }
+
   // ---------- Chiedi a Excelsior ----------
 
   /// Chiave personale di Gemini, salvata solo su questo telefono.
