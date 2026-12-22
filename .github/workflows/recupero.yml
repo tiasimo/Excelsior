@@ -1,0 +1,42 @@
+name: Recupero traduzioni
+
+# Una tantum: ricostruisce le traduzioni perse dal sito pubblicato il 21 dicembre
+# (ancora scaricabile come artefatto) e le salva sul ramo dati-traduzioni.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Esecuzione di "Aggiorna dati" da cui recuperare il sito'
+        default: '50863153660'
+  push:
+    paths:
+      - '.github/workflows/recupero.yml'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  recupera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Scarica il sito pubblicato di allora
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: vecchio
+          run-id: ${{ github.event.inputs.run_id || '50863153660' }}
+          github-token: ${{ github.token }}
+      - name: Estrai
+        run: mkdir -p vecchio/site && tar -xf vecchio/artifact.tar -C vecchio/site && du -sh vecchio/site
+      - name: Unisci la copia di sicurezza esistente
+        run: python importer/persist.py restore
+      - name: Ricostruisci le traduzioni
+        run: python importer/recover_translations.py vecchio/site
+      - name: Salva sul ramo dati-traduzioni
+        run: python importer/persist.py save
