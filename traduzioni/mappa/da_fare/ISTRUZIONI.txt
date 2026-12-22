@@ -1,0 +1,27 @@
+Sei un esperto del Marvel Cinematic Universe. Ti do un elenco di film e serie (JSON). Per OGNUNO scrivi in
+italiano le informazioni per una mappa di studio dei collegamenti, rispettando gli spoiler.
+
+Rispondi SOLO con un array JSON, un oggetto per titolo, con questa forma esatta:
+[
+  {
+    "id": "<lo stesso id che ti ho dato>",
+    "premessa": "2-3 frasi SENZA spoiler: la situazione all'inizio",
+    "riassunto": "8-12 frasi: cosa succede davvero, finale compreso",
+    "collegamenti": [
+      {"da": "<id di un titolo PRECEDENTE preso da titoli_precedenti>", "parola": "1-3 parole (es. Steve Rogers, multiverso, Gemme)", "perche": "2-4 frasi: cosa porta da quel titolo a questo"}
+    ],
+    "domande": [
+      {"d": "una domanda che si farebbe chi studia la storia (es. Perché Doom vede Cap come il cattivo?)",
+       "r": "risposta completa in 3-6 frasi",
+       "serve": ["<id dei titoli da aver visto per leggere la risposta senza spoiler, compreso questo>"]}
+    ]
+  }
+]
+
+Regole:
+- 2-5 collegamenti per titolo, solo verso titoli in titoli_precedenti; 3-5 domande per titolo.
+- "serve" deve elencare TUTTI i titoli la cui trama viene svelata nella risposta.
+- Nomi di personaggi, luoghi e team restano in originale; titoli di film e serie come sono usciti in Italia.
+- Se di un titolo recente non conosci bene la trama, scrivi solo la premessa e lascia riassunto e domande vuoti:
+  non inventare.
+- Niente testo fuori dal JSON, niente ``` .
