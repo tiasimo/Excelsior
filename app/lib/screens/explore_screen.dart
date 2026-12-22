@@ -7,6 +7,7 @@ import '../ui.dart';
 import 'character_screen.dart';
 import 'ask_screen.dart';
 import 'links.dart';
+import 'guides.dart';
 import 'lists.dart';
 import 'play.dart';
 import 'study.dart';
@@ -45,6 +46,7 @@ class ExploreScreen extends StatelessWidget {
     ];
 
     final tools = <_Tile>[
+      _Tile('Guide', 'Battleworld, Nove Regni…', Icons.public, () => openGuides(context)),
       _Tile('Chiedi a Excelsior', 'Fai una domanda', Icons.forum_outlined, () => openAsk(context)),
       _Tile('Approfondimenti', 'Storie da studiare', Icons.auto_stories,
           () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StudyIndexScreen()))),

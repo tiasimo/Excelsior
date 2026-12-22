@@ -382,6 +382,31 @@ class AppState extends ChangeNotifier {
         return nodes;
       }();
 
+  Future<List<GuideSummary>> guides() async {
+    final json = await _json('guide/index.json');
+    return [
+      for (final g in (json?['guides'] as List<dynamic>? ?? const [])) GuideSummary.fromJson(g as Map<String, dynamic>),
+    ];
+  }
+
+  Future<Guide?> guide(String id) async {
+    final json = await _json('guide/$id.json');
+    return json == null ? null : Guide.fromJson(json);
+  }
+
+  /// Chi vive in un luogo (o fa parte di un team), per "Chi c'è" nelle guide.
+  Future<List<RelLink>> residents(String folder, String id) async {
+    if (folder == 'team') return teamMembers(id);
+    final json = await _json('wiki/luoghi-abitanti/${shardOf(id)}/$id.json');
+    if (json == null) return const [];
+    final base = (json['image_base'] as String?) ?? '';
+    return [
+      for (final x in (json['membri'] as List<dynamic>? ?? const []))
+        if (x is List && x.length >= 3)
+          RelLink(id: '${x[0]}', label: '${x[1]}', image: fandomImage(base, '${x[2] ?? ''}', width: 200)),
+    ];
+  }
+
   CharacterSummary? characterById(String id) => _charById[id];
 
   Future<CharacterDetail?> character(String id) async {

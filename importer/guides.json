@@ -1,0 +1,373 @@
+[
+ {
+  "id": "battleworld",
+  "title": "Battleworld",
+  "subtitle": "Il pianeta-mosaico di Doom · Secret Wars (2015)",
+  "main": "Battleworld",
+  "reality": "15513",
+  "globe": true,
+  "zones": [
+   {
+    "n": 1,
+    "name": "Greenland",
+    "lon": 0.6,
+    "lat": 71.0
+   },
+   {
+    "n": 2,
+    "name": "Dystopia",
+    "lon": 24.1,
+    "lat": 61.6
+   },
+   {
+    "n": 3,
+    "name": "Domain of Apocalypse",
+    "lon": -161.2,
+    "lat": 8.9
+   },
+   {
+    "n": 4,
+    "name": "Egyptia",
+    "lon": -130.2,
+    "lat": 32.3
+   },
+   {
+    "n": 5,
+    "name": "Technopolis",
+    "lon": -130.2,
+    "lat": -0.5
+   },
+   {
+    "n": 6,
+    "name": "Valley of Doom",
+    "lon": -122.2,
+    "lat": 16.3
+   },
+   {
+    "n": 7,
+    "name": "Spider-Island",
+    "lon": -94.6,
+    "lat": 40.5
+   },
+   {
+    "n": 8,
+    "name": "The Regency",
+    "lon": -105.1,
+    "lat": 6.8
+   },
+   {
+    "n": 9,
+    "name": "King James' England",
+    "lon": -87.3,
+    "lat": 19.6
+   },
+   {
+    "n": 10,
+    "name": "Weirdworld",
+    "lon": -62.2,
+    "lat": -13.8
+   },
+   {
+    "n": 11,
+    "name": "K'un-Lun",
+    "lon": -88.3,
+    "lat": 5.1
+   },
+   {
+    "n": 12,
+    "name": "Utopolis",
+    "lon": -54.8,
+    "lat": 15.0
+   },
+   {
+    "n": 13,
+    "name": "New Mars",
+    "lon": -27.6,
+    "lat": -20.1
+   },
+   {
+    "n": 14,
+    "name": "Doomgard",
+    "lon": -27.6,
+    "lat": 24.7
+   },
+   {
+    "n": 15,
+    "name": "Higher Avalon",
+    "lon": -28.3,
+    "lat": 1.2
+   },
+   {
+    "n": 16,
+    "name": "Arachnia",
+    "lon": -46.5,
+    "lat": -25.2
+   },
+   {
+    "n": 17,
+    "name": "Marville",
+    "lon": -58.0,
+    "lat": -41.7
+   },
+   {
+    "n": 18,
+    "name": "The Eye of Agamotto",
+    "lon": -18.8,
+    "lat": 30.6
+   },
+   {
+    "n": 19,
+    "name": "Doomstadt",
+    "lon": 1.0,
+    "lat": 11.1
+   },
+   {
+    "n": 20,
+    "name": "Manhattan",
+    "lon": -12.1,
+    "lat": 9.0
+   },
+   {
+    "n": 21,
+    "name": "The City",
+    "lon": -7.3,
+    "lat": -7.5
+   },
+   {
+    "n": 22,
+    "name": "The Warzone",
+    "lon": 13.6,
+    "lat": -25.5
+   },
+   {
+    "n": 23,
+    "name": "New Quack City",
+    "lon": -39.8,
+    "lat": -36.6
+   },
+   {
+    "n": 24,
+    "name": "The Far East",
+    "lon": -25.5,
+    "lat": -42.2
+   },
+   {
+    "n": 25,
+    "name": "Valley of Flame",
+    "lon": 1.0,
+    "lat": -43.9
+   },
+   {
+    "n": 26,
+    "name": "The Hydra Empire",
+    "lon": 34.1,
+    "lat": -37.8
+   },
+   {
+    "n": 27,
+    "name": "2099",
+    "lon": 79.5,
+    "lat": -0.9
+   },
+   {
+    "n": 28,
+    "name": "Hala Field",
+    "lon": 57.6,
+    "lat": -23.0
+   },
+   {
+    "n": 29,
+    "name": "The Monarchy of M",
+    "lon": 47.1,
+    "lat": 10.7
+   },
+   {
+    "n": 30,
+    "name": "Sentinel Territories",
+    "lon": 89.0,
+    "lat": 31.5
+   },
+   {
+    "n": 31,
+    "name": "The Wastelands",
+    "lon": 126.6,
+    "lat": -8.5
+   },
+   {
+    "n": 32,
+    "name": "Mutopia",
+    "lon": 123.5,
+    "lat": 27.2
+   },
+   {
+    "n": 33,
+    "name": "Westchester",
+    "lon": 147.1,
+    "lat": 22.5
+   },
+   {
+    "n": 34,
+    "name": "Killville",
+    "lon": 57.6,
+    "lat": 30.1
+   },
+   {
+    "n": 35,
+    "name": "Arcadia",
+    "lon": 86.7,
+    "lat": -48.0
+   },
+   {
+    "n": 36,
+    "name": "Bar Sinister",
+    "lon": 86.7,
+    "lat": -27.6
+   },
+   {
+    "n": 37,
+    "name": "Limbo",
+    "lon": -121.0,
+    "lat": -54.0
+   },
+   {
+    "n": 38,
+    "name": "The Deadlands",
+    "lon": -101.5,
+    "lat": -70.8
+   },
+   {
+    "n": 39,
+    "name": "Perfection",
+    "lon": -63.0,
+    "lat": -70.8
+   },
+   {
+    "n": 40,
+    "name": "New Xandar",
+    "lon": 11.5,
+    "lat": -67.6
+   },
+   {
+    "n": 41,
+    "name": "The Shield",
+    "lon": -55.7,
+    "lat": -55.3
+   }
+  ]
+ },
+ {
+  "id": "nove-regni",
+  "title": "I Nove Regni",
+  "subtitle": "I mondi di Yggdrasil, l'Albero del Mondo",
+  "main": "Yggdrasil",
+  "reality": "616",
+  "globe": false,
+  "zones": [
+   {
+    "n": 1,
+    "name": "Asgard"
+   },
+   {
+    "n": 2,
+    "name": "Midgard"
+   },
+   {
+    "n": 3,
+    "name": "Vanaheim"
+   },
+   {
+    "n": 4,
+    "name": "Alfheim"
+   },
+   {
+    "n": 5,
+    "name": "Nidavellir"
+   },
+   {
+    "n": 6,
+    "name": "Svartalfheim"
+   },
+   {
+    "n": 7,
+    "name": "Jotunheim"
+   },
+   {
+    "n": 8,
+    "name": "Niffleheim"
+   },
+   {
+    "n": 9,
+    "name": "Muspelheim"
+   },
+   {
+    "n": 10,
+    "name": "Hel"
+   }
+  ]
+ },
+ {
+  "id": "krakoa",
+  "title": "Krakoa e le isole",
+  "subtitle": "La nazione mutante e i suoi territori",
+  "main": "Krakoa",
+  "reality": "616",
+  "globe": false,
+  "zones": [
+   {
+    "n": 1,
+    "name": "Krakoa"
+   },
+   {
+    "n": 2,
+    "name": "Arakko"
+   },
+   {
+    "n": 3,
+    "name": "Little Krakoa"
+   },
+   {
+    "n": 4,
+    "name": "Genosha"
+   },
+   {
+    "n": 5,
+    "name": "Utopia"
+   }
+  ]
+ },
+ {
+  "id": "civil-war",
+  "title": "Civil War",
+  "subtitle": "Registrazione dei superumani: schieramenti e luoghi",
+  "main": "Civil War",
+  "reality": "616",
+  "globe": false,
+  "zones": [
+   {
+    "n": 1,
+    "name": "Stamford",
+    "folder": "luoghi"
+   },
+   {
+    "n": 2,
+    "name": "Fifty State Initiative",
+    "folder": "team"
+   },
+   {
+    "n": 3,
+    "name": "Secret Avengers",
+    "folder": "team"
+   },
+   {
+    "n": 4,
+    "name": "Thunderbolts",
+    "folder": "team"
+   },
+   {
+    "n": 5,
+    "name": "Prison 42",
+    "folder": "luoghi"
+   }
+  ]
+ }
+]

@@ -135,6 +135,18 @@ def main() -> None:
             "membri": [[c, chars[c][1], chars[c][4]] for c in ids],
         })
 
+    # 4b. abitanti dei luoghi (chi ha quel luogo come base)
+    residents: dict[str, list[str]] = defaultdict(list)
+    for cid, ps in char_places.items():
+        for pl in ps:
+            residents[pl].append(cid)
+    for pl, ids in residents.items():
+        ids = sorted(set(ids), key=score, reverse=True)[:300]
+        write_json(out / "wiki" / "luoghi-abitanti" / shard(pl) / f"{pl}.json", {
+            "image_base": image_base,
+            "membri": [[c, chars[c][1], chars[c][4]] for c in ids],
+        })
+
     # 5. grafo compatto: personaggi + team
     nodes: list[list] = []
     pos: dict[str, int] = {}

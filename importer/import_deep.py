@@ -51,6 +51,16 @@ def select(out: Path) -> list[tuple[str, str, str, int]]:
             t = title_of(d.get("page", ""))
             if t:
                 chosen.append((folder, r[0], t, r[4] or 0))
+    # zone delle Guide illustrate: sempre con la storia completa
+    have = {(f, i) for f, i, _, _ in chosen}
+    for folder, eid in load(CACHE / "guide-ids.json") or []:
+        if (folder, eid) in have:
+            continue
+        d = load(out / "wiki" / folder / shard(eid) / f"{eid}.json") or {}
+        t = title_of(d.get("page", ""))
+        if t:
+            chosen.append((folder, eid, t, 10**6))
+            have.add((folder, eid))
     idx = load(out / "characters" / "index.json") or {}
     for r in sorted(idx.get("rows", []), key=lambda r: -(r[5] or 0))[:CHARACTERS]:
         d = load(out / "characters" / shard(r[0]) / f"{r[0]}.json") or {}
@@ -208,7 +218,7 @@ def main() -> None:
         if not entry:
             continue
         chs = chapters(entry["raw"])
-        if sum(len(p) for c in chs for p in c["p"]) < 600:
+        if sum(len(p) for c in chs for p in c["p"]) < (1 if importance >= 10**6 else 600):
             continue  # niente di piu' di quello che c'e' gia' nella scheda
         result = []
         for c in chs:

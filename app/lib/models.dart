@@ -959,3 +959,93 @@ class MapNode {
         explained: (j['spiegato'] as bool?) ?? false,
       );
 }
+
+/// Una guida illustrata nell'elenco.
+class GuideSummary {
+  const GuideSummary(this.id, this.title, this.subtitle, this.zones, this.image, this.globe);
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final int zones;
+  final String? image;
+  final bool globe;
+
+  factory GuideSummary.fromJson(Map<String, dynamic> j) => GuideSummary(
+        '${j['id']}',
+        '${j['title'] ?? ''}',
+        '${j['subtitle'] ?? ''}',
+        (j['zones'] as num?)?.toInt() ?? 0,
+        fandomImage('${j['image_base'] ?? ''}', '${j['image'] ?? ''}', width: 500),
+        (j['globe'] as bool?) ?? false,
+      );
+}
+
+/// Una zona di una guida, con la posizione sul globo (se la guida ne ha uno).
+class GuideZone {
+  const GuideZone({
+    required this.n,
+    required this.name,
+    this.folder,
+    this.id,
+    this.reality = '',
+    this.image,
+    this.lon,
+    this.lat,
+  });
+
+  final int n;
+  final String name;
+  final String? folder;
+  final String? id;
+  final String reality;
+  final String? image;
+  final double? lon;
+  final double? lat;
+
+  bool get linked => folder != null && id != null;
+  bool get onGlobe => lon != null && lat != null;
+}
+
+class Guide {
+  const Guide({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.globe,
+    required this.main,
+    required this.zones,
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final bool globe;
+  final (String, String)? main;
+  final List<GuideZone> zones;
+
+  factory Guide.fromJson(Map<String, dynamic> j) {
+    final base = '${j['image_base'] ?? ''}';
+    final m = j['main'];
+    return Guide(
+      id: '${j['id']}',
+      title: '${j['title'] ?? ''}',
+      subtitle: '${j['subtitle'] ?? ''}',
+      globe: (j['globe'] as bool?) ?? false,
+      main: m is List && m.length == 2 && m[0] != null ? ('${m[0]}', '${m[1]}') : null,
+      zones: [
+        for (final z in (j['zones'] as List<dynamic>? ?? const []))
+          GuideZone(
+            n: ((z as Map)['n'] as num).toInt(),
+            name: '${z['name']}',
+            folder: z['folder'] as String?,
+            id: z['id'] as String?,
+            reality: '${z['reality'] ?? ''}',
+            image: fandomImage(base, '${z['image'] ?? ''}', width: 600),
+            lon: (z['lon'] as num?)?.toDouble(),
+            lat: (z['lat'] as num?)?.toDouble(),
+          ),
+      ],
+    );
+  }
+}

@@ -114,6 +114,8 @@ jobs:
         run: python importer/build_links.py --out site
       - name: Mappa dei collegamenti MCU
         run: python importer/build_map.py --out site
+      - name: Guide illustrate
+        run: python importer/build_guides.py --out site
       - name: Approfondimenti (storie complete in capitoli)
         run: python importer/import_deep.py --out site
       - name: Prepara i lotti da tradurre
